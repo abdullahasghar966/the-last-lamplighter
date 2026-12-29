@@ -7,7 +7,7 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), { hypot, sin, cos
 const SAVE = 'unkept-save', ROAM = 2;
 
 export function buildStory(W) {
-  const { me, sayo, beasts, town, people, sky, hash, G, ui } = W, N = people.named, T = POI.town, RING = [T[0] - 5, T[1] + 11]; // where Sayo waits
+  const { me, matsu, sayo, beasts, town, people, sky, hash, G, ui } = W, N = people.named, T = POI.town, RING = [T[0] - 5, T[1] + 11]; // where Sayo waits
   const S = { ch: 0, lit: [], goal: null, talk: null, use: null, busy: false, kills: 0, spar: false };
   let gen = null, wait = 0, roam = 40, script = 0;
   const y = (x, z) => hash.ground(x, z), d2 = (x, z) => hypot(me.pos.x - x, me.pos.z - z), face = p => V(p.x, p.y + 1.5, p.z);
@@ -49,7 +49,7 @@ export function buildStory(W) {
   // ---------- free roaming ----------
   function* freeRoam() {
     sky.set('dusk'); for (const id of S.lit) light(id); me.base = 130; me.max = me.base + me.bonus.hp; me.hp = me.max;
-    sayo.pos.set(RING[0], y(...RING), RING[1]); sayo.mode = 'stand'; ui.title('Lowhem', 'The evening is yours');
+    matsu.join(); sayo.pos.set(RING[0], y(...RING), RING[1]); sayo.mode = 'stand'; ui.title('Lowhem', 'The evening is yours');
     ui.hint('Press M for the map. Lamps save your progress. Sayo is in the square if you want to practise.');
     while (true) {
       goal('Explore, or practise with Sayo in the square', 0, 0); S.goal.free = true; S.spar = false;
@@ -83,7 +83,7 @@ export function buildStory(W) {
   const OWN = { Tome: ['You\'re thin. Eat something.', 'Don\'t stand there looking thoughtful. It makes the place untidy.', 'Four thousand threads I\'ve cut, and not one of them said thank you.'], Tarou: ['Do you ever use those to cut paper?', 'I can hold my breath for a really long time. Do you want to see?', 'You walk very quietly. It\'s a bit creepy. In a good way.'] };
   const chat = p => { const L = OWN[p.name] || LINES; S.li = (S.li || 0) + 1; ui.toast(`${p.name || 'Villager'}: "${L[(OWN[p.name] ? S.li : p.i * 3 + S.li) % L.length]}"`, 4.5); };
 
-  const reset = () => { beasts.clear(); sayo.mode = 'off'; ui.boss(null); ui.say(); me.freeze = false; S.busy = S.spar = false; S.talk = S.use = S.threat = null; W.scared = false; people.speaker = null; me.lookAt = null; };
+  const reset = () => { beasts.clear(); matsu.leave(); sayo.mode = 'off'; ui.boss(null); ui.say(); me.freeze = false; S.busy = S.spar = false; S.talk = S.use = S.threat = null; W.scared = false; people.speaker = null; me.lookAt = null; };
   return { S, save, say,
     start(from) {
       // saves from before the prologue have no version
@@ -100,7 +100,7 @@ export function buildStory(W) {
       if (S.ch === 0) return null;
       const q = W.quests.prompt(); if (q) return q; if (sayo.mode === 'rival' || beasts.list.some(e => e.awake)) return null;
       if (S.ch >= ROAM) { for (const id in lamps) { const b = lamps[id], [x, z] = b.at || [b.x, b.z]; if (d2(x, z) < (b.reach || 5.2)) return { label: lamps[id].lit ? 'Rest by the lamp' : 'Light the lamp', go: () => rest(id) }; } if (sayo.mode === 'stand' && d2(sayo.pos.x, sayo.pos.z) < 3.4) return { label: 'Practise with Sayo', go: () => { S.spar = true; } }; }
-      let best = null, bd = 3.2; for (const p of people.list) { const d = d2(p.x, p.z); if (d < bd) { bd = d; best = p; } } return best && { label: `Talk to ${best.name || 'villager'}`, p: best, go: () => chat(best) };
+      let best = null, bd = 3.2; for (const p of people.list) { const d = d2(p.x, p.z); if (d < bd) { bd = d; best = p; } } if (!best && matsu.ready()) return { label: 'Talk to Matsu', go: () => ui.toast(`Matsu: "${matsu.chat()}"`, 5) }; return best && { label: `Talk to ${best.name || 'villager'}`, p: best, go: () => chat(best) };
     },
     next() { S.next = true; }, roaming: () => S.ch >= ROAM,
     skip() { if (S.ch === 0) { past.end(); this.start({ v: 2, ch: 1, lit: [] }); save(); } },
