@@ -50,7 +50,7 @@ export function buildStory(W) {
   function* freeRoam() {
     sky.set('dusk'); for (const id of S.lit) light(id); me.base = 130; me.max = me.base + me.bonus.hp; me.hp = me.max;
     matsu.join(); sayo.pos.set(RING[0], y(...RING), RING[1]); sayo.mode = 'stand'; ui.title('Lowhem', 'The evening is yours');
-    ui.hint('Press M for the map. Lamps save your progress. Sayo is in the square if you want to practise.');
+    ui.hint('Press M for the map. Press R for Matsu\'s lantern, which stops Unkept for a moment. Lamps save your progress.');
     while (true) {
       goal('Explore, or practise with Sayo in the square', 0, 0); S.goal.free = true; S.spar = false;
       while (!S.spar) yield 0;

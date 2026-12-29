@@ -49,14 +49,24 @@ export function buildMatsu({ scene, camera, hash, me, people, G }) {
     if (n >= 0 && (nt -= dt) < 0) { if (n < WORDS.length) { const last = n === WORDS.length - 1; M.say(last ? 'ninety-nine.' : `${WORDS[n]}...`, last ? 1.8 : 0.9); fx.sound.play('count', n); n++; nt = 0.62; } else { n = -1; rest = 22; } }
     sayT -= dt; const show = sayT > 0 && !me.freeze; if (show) { at3.copy(hid ? me.pos : pos); at3.y += hid ? 1.25 : 1.22; at3.project(camera); } const on = show && at3.z < 1 && abs(at3.x) < 1.1; bub.hidden = !on; if (on) bub.style.transform = `translate(-50%,-100%) translate(${(at3.x * 0.5 + 0.5) * innerWidth}px,${(0.5 - at3.y * 0.5) * innerHeight}px)`;
   }
+  // ---------- the lantern: a pulse of light that stops every Unkept nearby for a moment ----------
+  const REACH = 9.5, WAIT = 12, BRAVE = ['Stop that!', 'Was that me?', 'I\'m being brave!', 'Go away, please!']; let charge = 1, lit = 0, br = 0; const held = [];
+  Object.defineProperty(M, 'charge', { get: () => charge });
+  M.pulse = () => {
+    if (!M.with || me.freeze || me.dead) return false; if (charge < 1) { G.note('The lantern is still dim'); return false; } charge = 0; lit = 1; const p = (hid ? me.pos : pos).clone(); p.y += 0.7;
+    fx.flash(p, '#ffe2ac', 4.6, 0.45); fx.flash(p, '#ffffff', 2, 0.2); fx.ring(p.clone().setY(p.y - 0.6), '#ffd9a0', REACH); fx.ring(p.clone().setY(p.y - 0.5), '#fff4dc', REACH * 0.6); fx.burst(p, '#ffd9a0', 60, 7, { grav: 0 }); fx.sound.play('chime'); fx.sound.play('whoosh');
+    let hit = 0; for (const e of G.beasts.near(p, REACH)) { const s = e.K.boss ? 0.9 : 2.8; e.awake = true; e.stag = max(e.stag, s); e.flash = 1; if (e.state !== 'chase') { e.state = 'chase'; e.cd = max(e.cd, 0.4); } held.push({ e, t: s }); hit++; } if (hit && !hid) M.say(BRAVE[br++ % BRAVE.length], 1.7); return true;
+  };
+  function lantern(t, dt) { charge = min(1, charge + dt / WAIT); lit = max(0, lit - dt * 1.4); b.paper.color.set('#ffdca8').multiplyScalar(0.3 + 0.75 * charge * charge + 2 * lit); for (let i = held.length - 1; i >= 0; i--) { const h = held[i]; h.t -= dt; if (h.t < 0 || h.e.dead) { held.splice(i, 1); continue; } if (Math.random() < dt * 14) { const a = t * 5 + i; fx.burst(at3.set(h.e.pos.x + sin(a) * h.e.r, h.e.pos.y + h.e.h * 0.9, h.e.pos.z + cos(a) * h.e.r), '#ffd9a0', 1, 0.4, { grav: -0.3, size: 0.09, life: 0.7 }); } } }
+
   // frightened: keep Iori between Matsu and whatever it is
   const threat = () => { let best = null, bd = 18; for (const e of G.beasts.list) if (!e.dead && e.awake) { const d = hypot(e.pos.x - me.pos.x, e.pos.z - me.pos.z); if (d < bd) { bd = d; best = e; } } return best; };
 
   // ---------- small talk ----------
   const LINES = ['Is soup always that hot? I put my hand in. I don\'t think you\'re meant to.', 'That cloud looks like a slightly different cloud.', 'You\'ve got very long legs. I\'ve noticed that about people.', 'People wave at me sometimes. Then they stop waving.', 'If I come undone, just put me in a pocket. It\'s happened before.', 'I count when I\'m frightened. It goes up to ninety-nine. That\'s where it stops.', 'Is it rude to look at people who are asleep? I wasn\'t. I\'m only asking.', 'Tome said I was underfoot. I checked. I was next to foot.']; let li = -1;
   return Object.assign(M, {
-    join() { if (!M.with) { M.with = true; b.G.visible = true; appear(); } }, leave() { M.with = hid = false; tied = 0; n = -1; sayT = rest = 0; bub.hidden = true; b.G.visible = knot.visible = false; },
+    join() { if (!M.with) { M.with = true; b.G.visible = true; appear(); } }, leave() { M.with = hid = false; tied = 0; charge = 1; held.length = 0; n = -1; sayT = rest = 0; bub.hidden = true; b.G.visible = knot.visible = false; },
     chat: () => LINES[li = (li + 1) % LINES.length], ready: () => M.with && !hid && scared < 0.3 && M.still > 1.2 && hypot(me.pos.x - pos.x, me.pos.z - pos.z) < 2.2,
-    update(t, dt) { if (!M.with) return; danger(dt); hide(dt); if (hid) { size = max(0, size - dt * 5); if (size > 0) pose(t, dt, 0); else pos.copy(me.pos); } else { size = min(1, size + dt * 3); pose(t, dt, follow(dt)); } b.G.visible = size > 0.01; }
+    update(t, dt) { if (!M.with) return; lantern(t, dt); danger(dt); hide(dt); if (hid) { size = max(0, size - dt * 5); if (size > 0) pose(t, dt, 0); else pos.copy(me.pos); } else { size = min(1, size + dt * 3); pose(t, dt, follow(dt)); } b.G.visible = size > 0.01; }
   });
 }
