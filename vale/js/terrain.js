@@ -7,6 +7,7 @@ export const HALF = 600, CELL = 2, N = 601;
 export const SLACK = { value: 7.6 }; // height of the Slack's surface. Shared by the shaders, movement and the map: change it with land.slack(y)
 export const POI = { town: [0, 120], overlook: [-92, 214], forest: [-290, -70], lake: [250, 50], lakeBeacon: [141, 2], tower: [-235, 300], farm: [130, -150], spire: [10, -425], hamlet: [285, 262], bridge: [178, 233] };
 export const ROADS = [[[0, 120], [50, 84], [96, 40], [141, 2]], [[0, 120], [-70, 88], [-150, 40], [-215, -20], [-290, -70]], [[0, 120], [-62, 178], [-120, 236], [-180, 276], [-235, 300]], [[0, 120], [22, 40], [60, -40], [104, -98], [130, -150]], [[130, -150], [84, -214], [118, -282], [52, -322], [6, -362], [10, -425]], [[0, 120], [84, 188], [140, 226], [178, 233], [232, 246], [285, 262]]];
+const LOWER = [[204, 240], [285, 262]]; // the low ground from the river to Lower Lowhem
 const RIVER = [[230, 120], [186, 176], [177, 233], [190, 340], [226, 480]];
 const segD = (x, z, P) => { let b = 1e9; for (let i = 0; i < P.length - 1; i++) { const [ax, az] = P[i], [bx, bz] = P[i + 1], dx = bx - ax, dz = bz - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)); b = min(b, hypot(x - ax - dx * t, z - az - dz * t)); } return b; };
 const ridge = (x, z, f, o = 5) => { let a = 0.5, s = 0, w = 1; for (let i = 0; i < o; i++) { let n = 1 - abs(noise3(x * f, i * 7.3, z * f)); n *= n; s += n * a * w; w = clamp(n * 1.6); f *= 2.07; a *= 0.5; } return s; };
@@ -27,7 +28,7 @@ function raw(x, z) {
   const mN = smooth(-210, -520, z + 40 * noise3(x * 0.008, 9, 1)), mR = smooth(395, 585, max(abs(x), -z) + 34 * noise3(x * 0.01, 4, z * 0.01)) * smooth(430, 300, z);
   h += max(mN * 0.8, mR) * (28 + 175 * ridge(x + 90, z, 0.0052)); h = lerp(h, -16, smooth(392, 500, z + 34 * noise3(x * 0.011, 3, 2)));
   const dl = at(x, z, POI.lake) / (112 + 22 * noise3(x * 0.013, 6, z * 0.013)); h = lerp(-10, h, smooth(0.7, 1.3, dl)); h = lerp(-2.8, h, smooth(8, 46, segD(x, z, RIVER) + 3 * noise3(x * 0.05, 1, z * 0.05)));
-  h = lerp(9, h, smooth(74, 132, at(x, z, POI.town))); h = lerp(17, h, smooth(52, 105, at(x, z, POI.farm))); h = lerp(20, h, smooth(17, 50, at(x, z, POI.forest))); h = lerp(43, h, smooth(15, 78, at(x, z, POI.tower))); h = lerp(98, h, smooth(50, 128, at(x, z, POI.spire))); h = lerp(5, h, smooth(13, 38, at(x, z, POI.lakeBeacon))); h = lerp(6, h, smooth(34, 72, at(x, z, POI.hamlet))); h = lerp(29, h, smooth(8, 60, at(x, z, POI.overlook)));
+  h = lerp(9, h, smooth(74, 132, at(x, z, POI.town))); h = lerp(17, h, smooth(52, 105, at(x, z, POI.farm))); h = lerp(20, h, smooth(17, 50, at(x, z, POI.forest))); h = lerp(43, h, smooth(15, 78, at(x, z, POI.tower))); h = lerp(98, h, smooth(50, 128, at(x, z, POI.spire))); h = lerp(5, h, smooth(13, 38, at(x, z, POI.lakeBeacon))); h = lerp(1.8, h, smooth(34, 72, at(x, z, POI.hamlet))); h = lerp(1.8, h, smooth(12, 34, segD(x, z, LOWER))); h = lerp(29, h, smooth(8, 60, at(x, z, POI.overlook)));
   return h;
 }
 export function shapeLand() {
