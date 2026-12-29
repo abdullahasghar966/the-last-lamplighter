@@ -1,0 +1,6 @@
+#!/bin/sh
+# Sends every commit to GitHub straight away. Vercel then publishes main by itself.
+# Skipped in the middle of a rebase, and never forces.
+d=$(git rev-parse --git-dir); [ -d "$d/rebase-merge" ] || [ -d "$d/rebase-apply" ] && exit 0
+b=$(git symbolic-ref --quiet --short HEAD) || exit 0
+if git push --quiet -u origin "$b"; then echo "Pushed $b to GitHub."; else echo "NOT pushed. The commit is safe on this computer. Run: git push"; fi

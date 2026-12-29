@@ -4,3 +4,4 @@ vale/dev.js
 node_modules
 dist
 tools
+.githooks

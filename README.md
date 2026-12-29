@@ -37,6 +37,16 @@ Then open http://localhost:8767. A reasonably good graphics chip helps.
 | F | Talk or use |
 | M | Map, journal and graphics settings |
 
+## Going live
+
+Vercel builds and publishes every push to `main`. To make each commit push itself, turn on the hooks once after cloning:
+
+```
+git config core.hooksPath .githooks
+```
+
+Each commit is also scanned for secrets first if [gitleaks](https://github.com/gitleaks/gitleaks) is installed.
+
 ## Changing shapes or textures
 
 The build ships ready-made shapes in `art/shapes.pak`. After editing the sculpting or texture code, record them again with `tools/record.mjs` (it needs `puppeteer-core` and Chrome).

@@ -1,0 +1,4 @@
+#!/bin/sh
+# Stops a commit that contains a password, key or token. The repo is public and every commit goes live.
+command -v gitleaks >/dev/null 2>&1 || { echo "gitleaks is not installed, so this commit was not scanned for secrets."; exit 0; }
+gitleaks git --pre-commit --staged --redact --no-banner --log-level error . || { echo "Commit stopped: it looks like it contains a secret. Remove it and try again."; exit 1; }
