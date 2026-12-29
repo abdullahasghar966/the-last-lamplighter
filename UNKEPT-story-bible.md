@@ -699,11 +699,15 @@ Height 7.6 m was tested in the running game and floods the right places. This is
 
 **Changing the Slack from a chapter:** call `land.slack(height)`. The water, grass, shoreline, movement, camera and enemies all follow it. The map drawing is made once at the start, so it needs redrawing if the height changes a lot.
 
-**Built so far in Stage 2:** the prologue, in `prologue.js`. The bridge and causeway are in `lower.js`, the red cord in `cord.js`.
+**Built so far in Stage 2:** the prologue, in `prologue.js`. The bridge and causeway are in `lower.js`, the red cord in `cord.js`. Matsu is in `matsu.js` and `matsubody.js`: `matsu.join()` and `matsu.leave()` bring Matsu in and out, and gliding and the lantern come and go with them. `matsu.count()` starts the counting, and `matsu.say(text)` shows a speech bubble.
+
+**Matsu and other people:** near anyone except Tome, Matsu becomes a knot of cord on Iori's belt. Scenes where others may see Matsu, such as the festival, need this switched off.
+
+**Still to do for Matsu:** the meeting in the net loft (Chapter 1, beats 4 and 5). For now Matsu simply joins after the placeholder evening. The lantern does not show hidden threads yet, because there are none.
 
 **Placeholder:** `evening()` in `story.js` is a short scene that is not part of this story. Chapter 1 replaces it. The side promise machinery is ready in `quests.js`, with an empty list.
 
-**Does not exist yet:** Matsu, Vows, the Cut or Keep choice, memory knots, story flags, choosing between dialogue answers, a second ally fighting beside you, and going inside buildings.
+**Does not exist yet:** Vows, the Cut or Keep choice, memory knots, story flags, choosing between dialogue answers, a second ally fighting beside you, and going inside buildings.
 
 ### Build order
 

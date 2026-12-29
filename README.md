@@ -36,6 +36,7 @@ Then open http://localhost:8767. A reasonably good graphics chip helps.
 | Space | Jump, hold to glide |
 | Click or J, right click or K | Attack, slam |
 | Q, C, E | Dodge, block, throw the cord |
+| R | Matsu's lantern |
 | F | Talk or use |
 | M | Map and graphics settings |
 
