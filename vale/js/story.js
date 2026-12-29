@@ -30,7 +30,7 @@ export function buildStory(W) {
   // ---------- lamps: every save point is one ----------
   const lamps = town.beacons, home = town.home;
   const light = id => { if (!S.lit.includes(id)) S.lit.push(id); lamps[id].light(); };
-  const rest = id => { const b = lamps[id]; light(id); me.c.play('bless'); me.hp = me.max; me.light = 100; G.sound.play('chime'); G.fx.burst(b.pos.clone(), '#ffd9a0', 36, 2.4, { grav: -1 }); save(); ui.toast('Your progress is saved'); };
+  const rest = id => { const b = lamps[id]; me.oath.heal(); light(id); me.c.play('bless'); me.hp = me.max; me.light = 100; G.sound.play('chime'); G.fx.burst(b.pos.clone(), '#ffd9a0', 36, 2.4, { grav: -1 }); save(); ui.toast('Your progress is saved'); };
 
   // ---------- free roaming ----------
   function* freeRoam() {
@@ -72,8 +72,8 @@ export function buildStory(W) {
   const OWN = { Tome: ['You\'re thin. Eat something.', 'Don\'t stand there looking thoughtful. It makes the place untidy.', 'Four thousand threads I\'ve cut, and not one of them said thank you.'], Tarou: ['Do you ever use those to cut paper?', 'I can hold my breath for a really long time. Do you want to see?', 'You walk very quietly. It\'s a bit creepy. In a good way.'] };
   const chat = p => { const L = OWN[p.name] || LINES; S.li = (S.li || 0) + 1; ui.toast(`${p.name || 'Villager'}: "${L[(OWN[p.name] ? S.li : p.i * 3 + S.li) % L.length]}"`, 4.5); };
 
-  const reset = () => { beasts.clear(); matsu.leave(); threads.clear(); knots.clear(); cast.leave(); sayo.mode = 'off'; ui.boss(null); ui.unchoose(); ui.say(); me.freeze = false; S.busy = S.spar = false; S.talk = S.use = S.threat = null; W.scared = false; people.speaker = null; me.lookAt = null; };
-  return { S, save, say, choose,
+  const reset = () => { beasts.clear(); matsu.leave(); threads.clear(); knots.clear(); cast.leave(); sayo.mode = 'off'; ui.boss(null); ui.unchoose(); ui.say(); me.freeze = false; S.busy = S.spar = false; S.talk = S.use = S.threat = null; W.scared = false; people.speaker = null; me.lookAt = null; W.vows?.clear(); };
+  return { S, save, say, choose, power,
     start(from) {
       // saves from before the prologue have no version
       past.end(); W.quests.load(from?.tales); S.ch = !from ? 0 : from.v ? Math.min(from.ch, ROAM) : from.ch ? ROAM : 0; S.lit = from?.lit?.slice() ?? []; S.kills = from?.kills ?? 0; S.step = from?.step ?? 0; S.sub = from?.sub ?? 0; S.met = from?.met ?? 0; S.knots = from?.knots?.slice() ?? []; S.flags = { ...from?.flags }; one.tidy(); ferry.show(false); reset(); town.harbour.boat.G.visible = S.flags.keep_ch1 !== false;

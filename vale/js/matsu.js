@@ -53,7 +53,7 @@ export function buildMatsu({ scene, camera, hash, me, people, G }) {
   const REACH = 9.5, WAIT = 12, BRAVE = ['Stop that!', 'Was that me?', 'I\'m being brave!', 'Go away, please!']; let charge = 1, lit = 0, br = 0; const held = [];
   Object.defineProperty(M, 'charge', { get: () => charge });
   M.pulse = () => {
-    if (!M.with || me.freeze || me.dead) return false; if (charge < 1) { G.note('The lantern is still dim'); return false; } charge = 0; lit = 1; const p = (hid ? me.pos : pos).clone(); p.y += 0.7;
+    if (!M.with || me.freeze || me.dead) return false; if (charge < 1) { G.note('The lantern is still dim'); return false; } charge = 0; lit = 1; me.oath.lantern(); const p = (hid ? me.pos : pos).clone(); p.y += 0.7;
     fx.flash(p, '#ffe2ac', 4.6, 0.45); fx.flash(p, '#ffffff', 2, 0.2); fx.ring(p.clone().setY(p.y - 0.6), '#ffd9a0', REACH); fx.ring(p.clone().setY(p.y - 0.5), '#fff4dc', REACH * 0.6); fx.burst(p, '#ffd9a0', 60, 7, { grav: 0 }); fx.sound.play('chime'); fx.sound.play('whoosh');
     let hit = 0; for (const e of G.beasts.near(p, REACH)) { const s = e.K.boss ? 0.9 : 2.8; e.awake = true; e.stag = max(e.stag, s); e.flash = 1; if (e.state !== 'chase') { e.state = 'chase'; e.cd = max(e.cd, 0.4); } held.push({ e, t: s }); hit++; } if (G.cast.on && G.cast.pos.distanceTo(p) < REACH + 3) { G.cast.stag = 1.1; G.cast.flash = 1; hit++; } for (const f of M.onPulse) f(p); if (hit && !hid) M.say(BRAVE[br++ % BRAVE.length], 1.7); return true;
   };
