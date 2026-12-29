@@ -7,7 +7,7 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), { hypot, sin, cos
 const SAVE = 'unkept-save', ROAM = 2;
 
 export function buildStory(W) {
-  const { threads, knots, me, matsu, sayo, beasts, town, people, sky, hash, G, ui } = W, N = people.named, T = POI.town, RING = [T[0] - 5, T[1] + 11]; // where Sayo waits
+  const { threads, knots, cast, me, matsu, sayo, beasts, town, people, sky, hash, G, ui } = W, N = people.named, T = POI.town, RING = [T[0] - 5, T[1] + 11]; // where Sayo waits
   const S = { ch: 0, lit: [], goal: null, talk: null, use: null, busy: false, kills: 0, spar: false };
   let gen = null, wait = 0, roam = 40, script = 0;
   const y = (x, z) => hash.ground(x, z), d2 = (x, z) => hypot(me.pos.x - x, me.pos.z - z), face = p => V(p.x, p.y + 1.5, p.z);
@@ -83,7 +83,7 @@ export function buildStory(W) {
   const OWN = { Tome: ['You\'re thin. Eat something.', 'Don\'t stand there looking thoughtful. It makes the place untidy.', 'Four thousand threads I\'ve cut, and not one of them said thank you.'], Tarou: ['Do you ever use those to cut paper?', 'I can hold my breath for a really long time. Do you want to see?', 'You walk very quietly. It\'s a bit creepy. In a good way.'] };
   const chat = p => { const L = OWN[p.name] || LINES; S.li = (S.li || 0) + 1; ui.toast(`${p.name || 'Villager'}: "${L[(OWN[p.name] ? S.li : p.i * 3 + S.li) % L.length]}"`, 4.5); };
 
-  const reset = () => { beasts.clear(); matsu.leave(); threads.clear(); knots.clear(); sayo.mode = 'off'; ui.boss(null); ui.say(); me.freeze = false; S.busy = S.spar = false; S.talk = S.use = S.threat = null; W.scared = false; people.speaker = null; me.lookAt = null; };
+  const reset = () => { beasts.clear(); matsu.leave(); threads.clear(); knots.clear(); cast.leave(); sayo.mode = 'off'; ui.boss(null); ui.say(); me.freeze = false; S.busy = S.spar = false; S.talk = S.use = S.threat = null; W.scared = false; people.speaker = null; me.lookAt = null; };
   return { S, save, say,
     start(from) {
       // saves from before the prologue have no version
