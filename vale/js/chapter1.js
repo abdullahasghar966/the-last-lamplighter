@@ -83,7 +83,19 @@ export function buildChapter1(W, { S, say, goal, reach, use, talkTo, fight, choo
     yield* climb('Cross to the tallest loft', 140, 68, 2.8, Y3); ui.hint('A Stand-By is a promise to protect somebody. It is slow, and its slam cannot be blocked. Jump or dodge the ring.'); yield* room('Defeat the Stand-By', pack([['warden', 140, 71]], Y3, C));
   }
 
-  const scenes = [funeral, night, hunt];
+  // ---------- 4. the highest loft ----------
+  function* loft() {
+    if (!cast.on) { harbourAtNight(false); me.place(138, 68, 0, Y3 + 1); ui.fade(false, 0.8); } matsu.leave(); matsu.perch(142.6, Y4, 72.4, -2.2); const by = V(142.6, Y4, 72.4);
+    yield* climb('Climb to the top', 136.4, 68, 2.6, Y4); me.freeze = true; snd.play('charge'); yield shot(V(136.6, Y4 + 2, 67.4), V(142.6, Y4 + 0.5, 72.4), 4, { p2: V(138.4, Y4 + 1.4, 69), fov: 38 }); me.shot = null; me.freeze = false;
+    yield* reach('Go closer', 141.4, 70.8, 1.6); me.freeze = true; yield shot(V(140.7, Y4 + 1.15, 73.8), V(142.5, Y4 + 0.62, 72.3), 3.4, { fov: 34 }); me.shot = null; me.lookAt = V(by.x, by.y + 0.7, by.z);
+    yield* say(['Iori', '...You\'re meant to attack me.'], ['Matsu', 'Oh. Sorry. Do you want me to?'], ['Iori', 'No.'], ['Matsu', 'Good. I don\'t think I\'d be any good at it.']);
+    yield* use('Raise the shears', 'Do your job', 141.4, 70.8, 3); me.freeze = true; me.yaw = face(by.x, by.z); me.c.play('overhead', { rate: 0.32 }); yield 1; me.lookAt = V(by.x, by.y + 0.7, by.z); yield 0.9; me.c.stop(); me.freeze = false; ui.note('You can\'t do it'); yield 1.4;
+    yield* say(['Matsu', 'Are those for me?'], ['Iori', '...No. They\'re for the nets.'], ['Matsu', 'They\'re very big.'], ['Iori', 'Go home.'], ['Matsu', 'All right.']); me.lookAt = null; matsu.join(); yield 0.6;
+    yield* use('Cut the line', 'Cut the line holding the nets', 136.4, 72.4, 2.4); yield* cutAnim('anchor', true); port.tangle('in', false); snd.play('boom'); G.shake(0.2); yield 0.8; look(matsu.pos, 0.7);
+    yield* say(['Iori', 'You\'re still here.'], ['Matsu', 'I\'m going the same way.'], ['Iori', 'You don\'t know which way I\'m going.'], ['Matsu', 'No. But I\'m going the same way.'], ['Matsu', 'There are more threads down there. Little ones, tied to things.'], ['Iori', 'I can\'t see any.'], ['Matsu', 'I\'ve got a lantern.']); me.lookAt = null;
+  }
+
+  const scenes = [funeral, night, hunt, loft];
   function* play() {
     ui.fade(true, 0); yield 0.1; tidy(); for (let i = min(S.step, scenes.length - 1); i < scenes.length; i++) { S.step = i; save(); yield* scenes[i](); if (me.dead) return; }
     S.step = 0; S.ch = 2; boat.visible = S.flags.keep_ch1 !== false; me.place(...home.at, home.yaw); ui.reward(...(S.flags.keep_ch1 ? ['Past the breakwater', 'Tarou lends you his boat. Use it at the harbour to travel.'] : ['Funeral Work', 'The harbour is quiet']), 'Chapter 1 complete'); save(); ui.fade(false, 1.4);
