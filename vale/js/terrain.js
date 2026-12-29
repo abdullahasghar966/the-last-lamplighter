@@ -87,5 +87,5 @@ export function buildTerrain(scene) {
       #include <colorspace_fragment>
     }` });
   const wg = new THREE.PlaneGeometry(4200, 4200).rotateX(-Math.PI / 2), wtr = new THREE.Mesh(wg, wm); wtr.renderOrder = 1; wtr.position.y = SLACK.value; scene.add(wtr);
-  return { hT, cT, grass, nrm, slack(y) { SLACK.value = wtr.position.y = y; }, bake(on) { for (const c of chunks) c.ms.forEach((m, k) => { m.visible = on ? k === 1 : k === c.l; }); }, update(p, far = 1) { for (const c of chunks) { const d = max(abs(p.x - c.x), abs(p.z - c.z)) - W / 2, l = d < 62 * far ? 0 : d < 200 * far ? 1 : 2; if (l !== c.l) { c.ms[c.l].visible = false; c.ms[l].visible = true; c.l = l; } } } };
+  return { group: G, water: wtr, hT, cT, grass, nrm, slack(y) { SLACK.value = wtr.position.y = y; }, bake(on) { for (const c of chunks) c.ms.forEach((m, k) => { m.visible = on ? k === 1 : k === c.l; }); }, update(p, far = 1) { for (const c of chunks) { const d = max(abs(p.x - c.x), abs(p.z - c.z)) - W / 2, l = d < 62 * far ? 0 : d < 200 * far ? 1 : 2; if (l !== c.l) { c.ms[c.l].visible = false; c.ms[l].visible = true; c.l = l; } } } };
 }

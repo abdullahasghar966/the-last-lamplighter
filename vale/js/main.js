@@ -36,6 +36,8 @@ async function start() {
   await step('Laying the land'); const land = buildTerrain(scene);
   await step('Building Lowhem'); const town = buildTown(scene, hash, modest);
   await step('Growing the forests'); const wild = buildNature(scene, land, hash, modest);
+  // most of the world never moves: measure it once, then leave it out of every later frame
+  { const alive = new Set([...town.moving, land.water]); scene.updateMatrixWorld(true); for (const o of scene.children) if (o.userData.fixed = (o.isMesh || o === land.group) && !alive.has(o)) o.userData.still = !o.userData.loose; scene.updateMatrixWorld = f => { for (const o of scene.children) if (o.visible && !o.userData.fixed) o.updateMatrixWorld(f); }; }
   await step('Waking the townsfolk'); const people = buildPeople(scene, hash, town.stalls, town.home, modest);
   const cT = await buildCharacter(CAST.iori, step, false), cI = await buildCharacter(CAST.sayo, step, true); scene.add(cT.root, cI.root); const lights = [cT, cI].map(c => { const l = c.staff.light; scene.add(l); return [c, l]; }); // the number of lights must never change, or every material is rebuilt mid-game
   await step('Listening for the Unkept');
