@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Duel at Highmere</title>
+<meta name="claude:search" content="A real-time 3D anime-style fantasy duel between two original characters, Toren Vale with a lantern staff and his rival Ilva Corrin with a storm-charged tuning-fork glaive. They walk, fight, block, dodge and trade spells by themselves on a terrace above a dense floating sky-city, or you play as Toren in a best-of-three fighting game against Ilva on three difficulty levels. Watch with a cinematic camera, follow either fighter, walk around, switch to night, or use split-screen stereo or a VR headset.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Duel at Highmere is a free 3D fantasy duel in your browser. Watch Toren Vale and Ilva Corrin clash above a floating city, or take the lantern staff and fight her yourself.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2312293b'/%3E%3Cpath d='M11 9h10l2 15H9z' fill='none' stroke='%23ffd25e' stroke-width='2'/%3E%3Cpath d='M16 13c4 5 1 8 0 8s-4-3 0-8' fill='%2359ffe0'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/grenze-600.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:"Grenze";font-weight:600;font-display:swap;src:url(fonts/grenze-600.woff2) format("woff2")}@font-face{font-family:"Alegreya Sans";font-weight:500;font-display:swap;src:url(fonts/alegreya-sans-500.woff2) format("woff2")}@font-face{font-family:"Alegreya Sans";font-weight:700;font-display:swap;src:url(fonts/alegreya-sans-700.woff2) format("woff2")}
+:root{color-scheme:dark;--ink:#fff6ea;--deep:#14283a;--coral:#d8503f}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:var(--deep);color:var(--ink);font:500 16px/1.4 "Alegreya Sans",system-ui,sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+header{position:fixed;left:clamp(16px,3vw,36px);top:clamp(14px,3vh,30px);pointer-events:none;text-shadow:0 1px 14px #14283acc}
+h1{margin:0;font:600 clamp(32px,4.4vw,50px)/1 Grenze,Georgia,serif}
+header p{margin:6px 0 0;max-width:30ch}
+nav{position:fixed;left:50%;bottom:clamp(12px,2.4vh,24px);transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:6px;width:min(98vw,1040px)}
+button{font:700 16px/1 "Alegreya Sans",system-ui,sans-serif;color:var(--ink);background:#14283ad9;border:0;border-radius:6px;min-height:44px;padding:0 10px;cursor:pointer}
+button:hover{background:#24455e}button[aria-pressed=true]{background:var(--ink);color:var(--deep)}
+#play,#go{background:var(--coral)}#play:hover,#go:hover{background:#b93d2e}
+:focus-visible{outline:3px solid #8ff5e2;outline-offset:2px}
+#note{position:fixed;left:50%;bottom:130px;transform:translateX(-50%);width:max-content;max-width:min(92vw,520px);background:var(--ink);color:var(--deep);padding:12px 16px;border-radius:6px}
+#pad{position:fixed;left:20px;bottom:150px;width:116px;height:116px;border-radius:50%;background:#14283a99;touch-action:none}#pad i{position:absolute;inset:34px;border-radius:50%;background:var(--ink)}
+#leave{display:none;position:fixed;top:12px;left:50%;transform:translateX(-50%)}
+#bars{position:fixed;top:clamp(14px,3vh,30px);right:clamp(16px,3vw,36px);display:grid;gap:8px;width:min(34vw,300px);text-shadow:0 1px 10px #14283a}#bars b{font:600 20px/1.1 Grenze,Georgia,serif}#bars span{display:block;height:8px;margin-top:3px;border-radius:4px;background:#14283acc;overflow:hidden}#bars i{display:block;height:100%;width:100%;background:#4fe3cd;transition:width .35s}#bars div+div i{background:#a77bff}
+#bars em{font:700 15px/1 system-ui;letter-spacing:2px;color:#ffd98a}#bars .mt{display:none;height:5px}#bars .mt i{background:#ffd98a;transition:width .1s}#bars .mt i.full{background:#fff}.play #bars .mt{display:block}
+.play nav,.play header{display:none}.play #bars{left:clamp(16px,3vw,36px);width:auto;grid-template-columns:1fr 1fr;gap:clamp(20px,16vw,220px)}.play #bars div+div{text-align:right}.play #bars div+div i{margin-left:auto}
+#tip{position:fixed;left:50%;top:34%;transform:translateX(-50%);margin:0;font:600 28px/1.1 Grenze,Georgia,serif;color:#ffd98a;text-shadow:0 2px 14px #14283a;opacity:0;pointer-events:none;white-space:nowrap}#tip.on{animation:tip 1s ease-out}@keyframes tip{0%{opacity:0}15%{opacity:1}65%{opacity:1}100%{opacity:0}}
+#moves,#quit{display:none}.play #moves{position:fixed;right:clamp(12px,3vw,36px);bottom:clamp(12px,3vh,30px);display:grid;grid-template-columns:repeat(3,96px);gap:8px}#moves button{min-height:60px;padding:6px;display:grid;place-content:center;gap:5px;touch-action:none;user-select:none}#moves kbd{font:500 13px/1 "Alegreya Sans",system-ui,sans-serif;opacity:.8}#moves button:active{background:var(--ink);color:var(--deep)}.play #quit{display:block;position:fixed;left:clamp(12px,3vw,36px);bottom:clamp(12px,3vh,30px)}
+#panel{position:fixed;inset:0;display:grid;place-items:center;padding:16px;background:#14283a8c;z-index:3}#panel>div{width:min(100%,430px);background:var(--deep);border-radius:10px;padding:26px;display:grid;gap:18px}#panel h2{margin:0;font:600 38px/1.05 Grenze,Georgia,serif}#panel p{margin:0}fieldset{border:0;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}legend{padding:0 0 8px;font-weight:700}label{position:relative;display:block}label input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}label span{display:grid;place-items:center;min-height:44px;border-radius:6px;background:#24455e;font-weight:700}label input:checked+span{background:var(--ink);color:var(--deep)}label input:focus-visible+span{outline:3px solid #8ff5e2;outline-offset:2px}.row{display:flex;gap:8px;flex-wrap:wrap}.row button{flex:1;background:#24455e}.row #go{background:var(--coral)}
+@media(pointer:coarse){#moves kbd{display:none}.play #quit{bottom:auto;top:112px}.play #pad{bottom:36px;left:16px}}@media(max-width:600px){.play #moves{grid-template-columns:repeat(3,62px);gap:6px}#moves button{font-size:15px;padding:4px}.play #bars{gap:16px;top:14px}#moves kbd{display:none}}
+#say{position:fixed;left:50%;top:22%;transform:translateX(-50%);margin:0;font:600 clamp(28px,4vw,46px)/1.1 Grenze,Georgia,serif;text-shadow:0 2px 18px #14283a;opacity:0;transition:opacity .35s;pointer-events:none;text-align:center;width:90vw}#say.on{opacity:1}
+.split header,.split #bars,.split #say,.split nav,.split #pad{display:none}.split #leave{display:block}
+[hidden]{display:none!important}
+#load{position:fixed;inset:0;background:#14283aa8;display:grid;place-content:center;gap:14px;justify-items:center;text-align:center;padding:24px;transition:opacity .9s}
+#load h2{margin:0;font:600 clamp(32px,5vw,48px)/1.05 Grenze,Georgia,serif}#load p{margin:0}
+#load div{width:min(70vw,300px);height:6px;border-radius:3px;background:#2c4a61;overflow:hidden}#bar{display:block;height:100%;width:0;background:var(--coral);transition:width .3s}
+.ready #load,.ready #poster{opacity:0;pointer-events:none}#poster{position:fixed;inset:0;transition:opacity 1.1s;pointer-events:none}#poster img{width:100%;height:100%;object-fit:cover;display:block}body:not(.ready) :is(header,nav,#bars){visibility:hidden}#enter{min-height:52px;padding:0 26px;font-size:19px;background:var(--coral);color:#fff}#load .row{display:flex;gap:10px;justify-content:center;width:auto;height:auto;background:none;overflow:visible}#load p{max-width:44ch}
+@media(max-width:600px){button{padding:0 12px}header p{display:none}#bars{top:62px;left:16px;right:16px;width:auto;grid-template-columns:1fr 1fr}#bars b{font-size:18px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.home{display:inline-block;margin-top:8px;padding:10px 14px;border-radius:6px;background:#12293bd9;color:#fff8ec;font-weight:700;text-decoration:none;pointer-events:auto}.home:hover{background:#26506e}.home:focus-visible{outline:3px solid #8ff5e2;outline-offset:2px}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js","three/addons/":"./vendor/three/examples/jsm/"}}</script>
+</head><body>
+<picture id="poster"><source media="(orientation:portrait)" srcset="art/tall.webp"><img src="art/wide.webp" alt="" fetchpriority="high"></picture><canvas id="view" aria-label="Toren Vale and Ilva Corrin duelling on a floating stone terrace above a sky-city"></canvas>
+<header><h1>Duel at Highmere</h1><p>Drag to look around, scroll to move closer, W A S D to walk.</p><a class="home" href="/">Back to the open world</a></header>
+<div id="bars"><div><b>Toren Vale <em></em></b><span><i id="hpa"></i></span><span class="mt"><i id="ma"></i></span></div><div><b>Ilva Corrin <em></em></b><span><i id="hpb"></i></span><span class="mt"><i id="mb"></i></span></div></div><p id="say" role="status"></p>
+<nav aria-label="Scene controls">
+<button id="play">Play as Toren</button><button id="cast">Clash</button><button id="mode">Wander</button>
+<button data-view="duel" aria-pressed="true">Duel camera</button><button data-view="toren">Toren</button><button data-view="ilva">Ilva</button>
+<button id="walk" aria-pressed="false">Walk</button><button id="mood">Night</button><button id="sound" aria-pressed="false">Sound off</button><button id="high" aria-pressed="false">High quality</button>
+<button id="split" aria-pressed="false">Split view</button><button id="vr">Enter VR</button>
+</nav>
+<div id="pad" hidden aria-hidden="true"><i></i></div><button id="leave">Leave split view</button><p id="note" role="status" hidden></p>
+<p id="tip" aria-live="polite"></p>
+<div id="moves" role="group" aria-label="Moves"><button data-move="light">Attack<kbd>J or click</kbd></button><button data-move="heavy">Slam<kbd>K</kbd></button><button data-move="block">Block<kbd>L or Shift</kbd></button><button data-move="dodge">Dodge<kbd>Space</kbd></button><button data-move="spell">Spell<kbd>E</kbd></button><button data-move="clash">Clash<kbd>Q</kbd></button></div><button id="quit">Pause</button>
+<div id="panel" role="dialog" aria-modal="true" aria-labelledby="ptitle" hidden><div><h2 id="ptitle">Fight as Toren</h2><p id="ptext"></p><fieldset><legend>Difficulty</legend><label><input type="radio" name="level" id="lv-easy" value="easy"><span>Easy</span></label><label><input type="radio" name="level" id="lv-normal" value="normal" checked><span>Normal</span></label><label><input type="radio" name="level" id="lv-hard" value="hard"><span>Hard</span></label></fieldset><div class="row"><button id="go">Start the fight</button><button id="watch">Watch instead</button></div></div></div>
+<main id="load"><h2>Duel at Highmere</h2><p id="stage" role="status">Toren Vale carries a lantern. Ilva Corrin carries a storm. Neither is backing down.</p><div id="track" hidden><span id="bar"></span></div><div class="row"><button id="enter">Enter the arena</button><a class="home" href="/">Open world</a></div></main>
+<script type="module">
+const $=i=>document.getElementById(i),E=$('enter');let warm=0;
+const fetchAhead=()=>{if(!warm++&&window.AHEAD)for(const u of AHEAD)fetch(u,{priority:'low'}).catch(()=>{})};
+for(const e of['pointermove','touchstart','keydown'])addEventListener(e,fetchAhead,{once:true,passive:true});
+E.onclick=()=>{E.parentElement.hidden=true;$('track').hidden=false;$('stage').textContent='Opening the scene';import('./js/main.js').catch(()=>{$('stage').textContent='The game could not be downloaded. Check your connection and reload the page.'})};
+</script>
+</body></html>
