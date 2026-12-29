@@ -16,6 +16,8 @@ export function buildStory(W) {
   const save = () => { try { localStorage.setItem(SAVE, JSON.stringify({ v: 2, ch: S.ch, lit: S.lit, x: me.pos.x, z: me.pos.z, kills: S.kills, tales: W.quests.save() })); } catch { /* private mode */ } };
   const goal = (text, x, z) => { S.goal = text ? { text, x, z } : null; ui.goal(text); };
   function* say(...L) { S.busy = me.freeze = true; for (const [who, line] of L) { ui.say(who, line); people.speaker = Object.values(N).find(p => p.name === who) || null; S.next = false; while (!S.next) yield 0; } ui.say(); people.speaker = null; me.freeze = false; S.busy = false; yield 0.15; }
+  // a decision: yields until the player picks, then returns which one
+  function* choose(title, text, opts) { let pick = null; S.busy = me.freeze = true; ui.choose(title, text, opts, i => { pick = i; }); while (pick === null) yield 0; me.freeze = false; S.busy = false; yield 0.1; return pick; }
   function* reach(text, x, z, r) { goal(text, x, z); while (d2(x, z) > r) yield 0; }
   function* talkTo(p, text) { goal(text, p.x, p.z); S.talk = p; S.spoke = false; while (!S.spoke) yield 0; S.talk = null; me.lookAt = face(p); }
   function* use(label, text, x, z, r) { goal(text, x, z); S.use = { x, z, r, label }; S.used = false; while (!S.used) yield 0; S.use = null; }
@@ -66,7 +68,7 @@ export function buildStory(W) {
     yield* say(['Sayo', 'Good. Again, whenever you like. I would prefer to be certain.']); me.lookAt = null; me.hp = me.max;
   }
 
-  const past = buildPrologue(W, { S, say, goal, use, save });
+  const past = buildPrologue(W, { S, say, goal, use, save, choose });
   const CH = [past.play, evening, freeRoam];
   function* main() { while (true) { const k = S.ch; yield* CH[k](); if (S.ch === k) return; } }
 
@@ -83,8 +85,8 @@ export function buildStory(W) {
   const OWN = { Tome: ['You\'re thin. Eat something.', 'Don\'t stand there looking thoughtful. It makes the place untidy.', 'Four thousand threads I\'ve cut, and not one of them said thank you.'], Tarou: ['Do you ever use those to cut paper?', 'I can hold my breath for a really long time. Do you want to see?', 'You walk very quietly. It\'s a bit creepy. In a good way.'] };
   const chat = p => { const L = OWN[p.name] || LINES; S.li = (S.li || 0) + 1; ui.toast(`${p.name || 'Villager'}: "${L[(OWN[p.name] ? S.li : p.i * 3 + S.li) % L.length]}"`, 4.5); };
 
-  const reset = () => { beasts.clear(); matsu.leave(); threads.clear(); knots.clear(); cast.leave(); sayo.mode = 'off'; ui.boss(null); ui.say(); me.freeze = false; S.busy = S.spar = false; S.talk = S.use = S.threat = null; W.scared = false; people.speaker = null; me.lookAt = null; };
-  return { S, save, say,
+  const reset = () => { beasts.clear(); matsu.leave(); threads.clear(); knots.clear(); cast.leave(); sayo.mode = 'off'; ui.boss(null); ui.unchoose(); ui.say(); me.freeze = false; S.busy = S.spar = false; S.talk = S.use = S.threat = null; W.scared = false; people.speaker = null; me.lookAt = null; };
+  return { S, save, say, choose,
     start(from) {
       // saves from before the prologue have no version
       past.end(); W.quests.load(from?.tales); S.ch = !from ? 0 : from.v ? Math.min(from.ch, ROAM) : from.ch ? ROAM : 0; S.lit = from?.lit?.slice() ?? []; S.kills = from?.kills ?? 0; reset();
