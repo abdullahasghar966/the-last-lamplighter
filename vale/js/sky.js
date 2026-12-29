@@ -14,7 +14,8 @@ export const FOG = `uniform vec3 sunDir,sunCol,skyCol,fogC,fogW;uniform float fo
 export const TIMES = {
   day: { sun: [-0.46, 0.62, 0.5], col: '#fff0d6', I: 4.3, sky: '#b9c8dc', ground: '#a39c74', hemi: 2.0, zen: '#1c5cc0', hor: '#a9d3f2', fog: '#a4c6e6', warm: '#ffe9c4', fd: 0.0013, cl: '#fffdf8', cd: '#8fb0dc', cover: 0.44, stars: 0, exp: 1.12, env: 0.7, night: 0 },
   dusk: { sun: [-0.72, 0.2, 0.42], col: '#ffe2b8', I: 3.3, sky: '#a3aec6', ground: '#6d6f74', hemi: 1.75, zen: '#2c3f68', hor: '#e6d6b8', fog: '#99a2b2', warm: '#ffdfa6', fd: 0.0021, cl: '#efe6d6', cd: '#5f6c88', cover: 0.55, stars: 0.15, exp: 1.25, env: 0.6, night: 0.6 },
-  storm: { sun: [-0.3, 0.5, -0.5], col: '#a9b8ff', I: 1.7, sky: '#737c9f', ground: '#3b3a58', hemi: 1.7, zen: '#121838', hor: '#54508a', fog: '#3f3f6e', warm: '#7f78c8', fd: 0.0026, cl: '#8d86c4', cd: '#1a1a38', cover: 0.68, stars: 0.4, exp: 1.7, env: 0.55, night: 1 }
+  storm: { sun: [-0.3, 0.5, -0.5], col: '#a9b8ff', I: 1.7, sky: '#737c9f', ground: '#3b3a58', hemi: 1.7, zen: '#121838', hor: '#54508a', fog: '#3f3f6e', warm: '#7f78c8', fd: 0.0026, cl: '#8d86c4', cd: '#1a1a38', cover: 0.68, stars: 0.4, exp: 1.7, env: 0.55, night: 1 },
+  flood: { sun: [-0.34, 0.5, -0.5], col: '#a8bbe0', I: 1.25, sky: '#5d6f94', ground: '#2b313f', hemi: 1.45, zen: '#0a1328', hor: '#2c3a56', fog: '#1e2839', warm: '#33435f', fd: 0.0052, cl: '#56637e', cd: '#0d1424', cover: 0.86, stars: 0, exp: 1.6, env: 0.45, night: 1 }
 };
 export function buildSky(scene, renderer, modest) {
   const U = { sunDir: ENV.sunDir, sunCol: ENV.sunCol, zen: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, cl: { value: new THREE.Color() }, cd: { value: new THREE.Color() }, fogC: ENV.fogC, fogW: ENV.fogW, cover: { value: 0.5 }, stars: { value: 0 }, seed: { value: 0 } };
