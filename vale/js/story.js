@@ -75,7 +75,7 @@ export function buildStory(W) {
   function threats(dt) {
     if (S.busy || W.quests.Q.active || me.dead || S.ch < ROAM || sayo.mode === 'rival' || beasts.list.some(e => e.awake)) return;
     roam -= dt; if (roam > 0) return; roam = 35 + Math.random() * 45; if (d2(...T) < 135) return;
-    for (let i = 0; i < 12; i++) { const a = me.yaw + (Math.random() - 0.5) * 1.8, R = 38 + Math.random() * 20, x = me.pos.x + sin(a) * R, z = me.pos.z + cos(a) * R; if (y(x, z) < SLACK.value + 0.6 || Math.abs(y(x, z) - me.pos.y) > 14 || hypot(x - T[0], z - T[1]) < 120 || Math.abs(x) > 560 || Math.abs(z) > 560) continue; const E = EV[(Math.random() * EV.length) | 0]; ui.toast(E[0]); E[1]().forEach(([k, p, q]) => beasts.spawn(k, x + p, z + q)); S.threat = { x, z, t: 60 }; return; }
+    for (let i = 0; i < 12; i++) { const a = me.yaw + (Math.random() - 0.5) * 1.8, R = 38 + Math.random() * 20, x = me.pos.x + sin(a) * R, z = me.pos.z + cos(a) * R; if (y(x, z) < SLACK.value + 0.6 || Math.abs(y(x, z) - me.pos.y) > 14 || hypot(x - T[0], z - T[1]) < 120 || Math.abs(x) > 560 || Math.abs(z) > 560) continue; const E = EV[(Math.random() * EV.length) | 0]; if (matsu.with) matsu.count(); else ui.toast(E[0]); E[1]().forEach(([k, p, q]) => beasts.spawn(k, x + p, z + q)); S.threat = { x, z, t: 60 }; return; }
   }
 
   // what people say when you stop to talk
