@@ -53,7 +53,37 @@ export function buildChapter1(W, { S, say, goal, reach, use, talkTo, fight, choo
     yield* say(['Iori', 'It isn\'t looking for anybody. It\'s looking at the sea.'], ['Iori', 'It has tied the jetty shut. That line runs up to the top of the lofts.']);
   }
 
-  const scenes = [funeral, night];
+  // ---------- 3. the hunt through the lofts ----------
+  function* climb(text, x, z, r, y) { goal(text, x, z); while (hypot(me.pos.x - x, me.pos.z - z) > r || me.pos.y < y - 0.6) yield 0; }
+  const A = [134.8, 144.2, 29.8, 38.2], B = [134.8, 144.2, 47.8, 56.2], C = [134.8, 144.2, 65.8, 74.2], pack = (L, y, box) => L.map(([k, x, z]) => [k, x, z, { y: y + 1, box }]);
+  function* room(text, list) { const id = 'loft' + clock; for (const [k, x, z, o] of list) beasts.spawn(k, x, z, { awake: true, id, ...o }); goal(text, list[0][1], list[0][2]); while (beasts.list.some(e => e.id === id)) yield 0; yield 0.4; }
+  function* hunt() {
+    const START = [[129, 44, Y1], [129, 44, Y1], [130, 40, Y1], [137.2, 45, Y2], [133, 50, Y3], [141.2, 60, Y3]]; if (!cast.on) { const [x, z, y] = START[S.sub]; harbourAtNight(false); me.place(x, z, S.sub < 2 ? 1.57 : 0, y + 1); ui.fade(false, 0.8); } matsu.leave(); W.scared = true; snd.play('charge');
+    const floors = [firstSlips, moreSlips, loftOne, loftTwo, nextFloor, tallest]; while (S.sub < floors.length) { yield* floors[S.sub](); if (me.dead) return; S.sub++; save(); } S.sub = 0; W.scared = false;
+  }
+  function* firstSlips() {
+    ui.hint('Attack with left click or J. Right click or K slams. Small lies make Slips. They come in packs.');
+    yield* room('Cut the Slips', pack([['hound', 130, 36], ['hound', 132, 50], ['hound', 128, 52]], Y1));
+  }
+  function* moreSlips() {
+    ui.hint('Q dodges. Hold C to block, or tap it just before a blow lands to throw it back. E throws the cord at several at once.');
+    yield* room('More are coming off the boats', pack([['hound', 133, 30], ['hound', 127, 34], ['hound', 131, 56], ['hound', 133, 60]], Y1));
+  }
+  function* loftOne() {
+    yield* climb('Climb the first net loft', 137, 34, 2.6, Y2); yield* room('Clear the loft', pack([['hound', 142, 31], ['hound', 143, 36], ['hound', 139, 32]], Y2, A));
+    if (!S.knots.includes('rod')) ui.hint('Something small is tied with red thread. Look at it with F. Memory knots tell you what was promised.');
+  }
+  function* loftTwo() {
+    yield* climb('Cross to the second loft', 138, 50, 2.8, Y2); ui.hint('Dead Letters are promises to write. They keep their distance and throw. Use the cord, or close in fast.'); yield* room('Cut the Dead Letter', pack([['wisp', 142, 54], ['hound', 141, 49]], Y2, B));
+  }
+  function* nextFloor() {
+    yield* climb('Go up to the next floor', 137, 50, 2.8, Y3); yield* room('Clear the floor', pack([['wisp', 143, 49], ['wisp', 138, 55], ['hound', 141, 52]], Y3, B));
+  }
+  function* tallest() {
+    yield* climb('Cross to the tallest loft', 140, 68, 2.8, Y3); ui.hint('A Stand-By is a promise to protect somebody. It is slow, and its slam cannot be blocked. Jump or dodge the ring.'); yield* room('Defeat the Stand-By', pack([['warden', 140, 71]], Y3, C));
+  }
+
+  const scenes = [funeral, night, hunt];
   function* play() {
     ui.fade(true, 0); yield 0.1; tidy(); for (let i = min(S.step, scenes.length - 1); i < scenes.length; i++) { S.step = i; save(); yield* scenes[i](); if (me.dead) return; }
     S.step = 0; S.ch = 2; boat.visible = S.flags.keep_ch1 !== false; me.place(...home.at, home.yaw); ui.reward(...(S.flags.keep_ch1 ? ['Past the breakwater', 'Tarou lends you his boat. Use it at the harbour to travel.'] : ['Funeral Work', 'The harbour is quiet']), 'Chapter 1 complete'); save(); ui.fade(false, 1.4);
