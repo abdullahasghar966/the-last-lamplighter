@@ -2,7 +2,7 @@
 
 An original anime-style action adventure that runs in the browser. A promise is a red thread, and a broken one becomes a monster. You are Iori Hasami, and you cut the promises that nobody can keep.
 
-**Early build.** The prologue and Chapter 1 are playable, plus free roaming and practice duels. The chapters are being added one at a time.
+**Early build.** The prologue and Chapters 1 and 2 are playable, plus free roaming and practice duels. The chapters are being added one at a time.
 
 **Play it:** https://the-last-lamplighter-snowy.vercel.app
 
@@ -25,7 +25,7 @@ npm run build
 python -m http.server 8767 --bind 127.0.0.1 --directory dist
 ```
 
-Then open http://localhost:8767. A reasonably good graphics chip helps.
+Then open http://localhost:8767. A reasonably good graphics chip helps. If your laptop has two, set your browser to High performance in Windows under Settings, System, Display, Graphics.
 
 ## Controls
 
@@ -37,6 +37,7 @@ Then open http://localhost:8767. A reasonably good graphics chip helps.
 | Click or J, right click or K | Attack, slam |
 | Q, C, E | Dodge, block, throw the cord |
 | R | Matsu's lantern |
+| V | Swear a Vow (from Chapter 2) |
 | F | Talk or use |
 | M | Map and graphics settings |
 

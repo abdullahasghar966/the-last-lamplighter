@@ -660,6 +660,8 @@ UNKEPT replaces The Last Lamplighter. It keeps the engine that game already has 
 | Lower Lowhem (drowned) | Southbridge hamlet | `POI.hamlet`, 1.8 m high | Nothing. The net shop's flat roof, with the fallen sign, is there for Chapter 8 |
 | The Lowhem bridge | Built | `lower.js` | Nothing. `town.lower.raise(0 to 1)` moves it, and the winch house stands beside the gate |
 | The breakwater and harbour | Mirror Lake shore | Built, in `harbour.js` | Nothing |
+| The great rope bridge | North of the harbour, across the bay | Built, in `ropebridge.js` | Nothing. `span(u, v)` gives a point on it |
+| Inside Tome's house | One room, high above the sea, hidden when empty | Built, in `house.js` | Nothing. `W.indoors(true)` turns it on, then place people in it |
 | Kanemori (forges, the bell) | Millfields | `POI.farm`, 17 m | A foundry building. The windmills can stay and drive the bellows |
 | Kamidana (library) | Whisperwood shrine | `POI.forest`, 20 m | A library building |
 | Yoimachi (theatre) | Cliff watchtower | `POI.tower`, 42 m | A stage, seats and lanterns |
@@ -710,9 +712,22 @@ Height 7.6 m was tested in the running game and floods the right places. This is
 - `S.flags` holds story flags, `S.knots` the memory knots found, and `S.flags.thread` the thread taken, which makes attacks stronger. `S.step` and `S.sub` are checkpoints inside a chapter.
 - `harbour.js` is the harbour, `longcast.js` the boss, and `ferry.js` the boat travel earned by keeping the promise.
 
-**After Chapter 1** the game goes to free roaming until Chapter 2 exists.
+**Stage 3 is built:** Vows and Chapter 2.
 
-**Does not exist yet:** Vows, a second ally fighting beside you, and going inside buildings.
+- `vows.js` holds all eight Vows. `V` opens the panel. `me.oath` is how movement, fighting and the lantern ask about them, and `S.flags.vows` unlocks them.
+- `vow_shield` is listed but locked, because no ally can be knocked down yet. `vow_spare` opens only against a great Unkept, and there is none between Chapter 1 and Chapter 3. Joint Vows are not built.
+- Ordinary Unkept now leave a little upgrade thread once Vows are learned, so that `vow_quick` has something to double. The amounts are in `THREAD` in `vows.js`.
+- `chapter2.js` is Chapter 2, in six scenes. It starts when the player chooses to go home and sleep, so there is free time after Chapter 1.
+- `ask(who, line, answers)` in `story.js` gives quick answers in a conversation. `choose` is still the one for big decisions.
+- Sayo has `oath` (her own Vows), `floor` (health she cannot go below), `might`, `ease`, and an `act` mode with `to` and `look` for scenes. In the duel she goes easier each time the player falls.
+- Any Unkept can be moved by a scene instead of its own mind: set `puppet` to a function, and `big` for its size.
+- Lines in Chapter 2 that are not in section 5 were written to join the beats together.
+
+**Speed.** `shade.js` keeps the shadows of things that never move and redraws only what moves. Anything added to the scene while the world is being built is treated as never moving, unless it is listed in `town.moving` or marked `userData.loose`. Things added later are always treated as moving.
+
+**After Chapter 2** the game goes to free roaming until Chapter 3 exists.
+
+**Does not exist yet:** side promises (including `side_01` and `side_02`, which Chapter 2 should open), a second ally with health of their own, joint Vows, and the inside of any building except Tome's house.
 
 ### Build order
 
@@ -720,7 +735,7 @@ Height 7.6 m was tested in the running game and floods the right places. This is
 |---|---|---|
 | **1. New skin (done)** | Names, title screen, Iori, Sayo, Tome, grey Slack at the right height, all Lamplighter story text removed | No old name appears anywhere in the game |
 | **2. Demo (done)** | Prologue and Chapter 1, Matsu, The Long Cast, memory knots, Cut or Keep, lamp save point | A stranger can finish it without your help |
-| **3. Systems** | Vows, story flags, dialogue choices, Chapter 2 and the Sayo duel | Chapter 2 plays from start to end |
+| **3. Systems (done)** | Vows, story flags, dialogue choices, Chapter 2 and the Sayo duel | Chapter 2 plays from start to end |
 | **4. First new place** | Chapter 3: the foundry, Daigo as an ally, the bell | A new chapter needs only new art, text and one boss |
 | **5. Middle** | Chapters 4, 5 and 6, plus four side promises | The Chapter 6 reveal works on a test player |
 | **6. End** | Chapters 7, 8 and 9 and all three endings | All flags lead to the right ending |
