@@ -86,7 +86,8 @@ export function buildStory(W) {
   const reset = () => { beasts.clear(); sayo.mode = 'off'; ui.boss(null); ui.say(); me.freeze = false; S.busy = S.spar = false; S.talk = S.use = S.threat = null; W.scared = false; people.speaker = null; me.lookAt = null; };
   return { S, save, say,
     start(from) {
-      past.end(); W.quests.load(from?.tales); S.ch = !from ? 0 : from.v ? Math.min(from.ch, ROAM) : from.ch ? ROAM : 0; // saves from before the prologue have no version S.lit = from?.lit?.slice() ?? []; S.kills = from?.kills ?? 0; reset();
+      // saves from before the prologue have no version
+      past.end(); W.quests.load(from?.tales); S.ch = !from ? 0 : from.v ? Math.min(from.ch, ROAM) : from.ch ? ROAM : 0; S.lit = from?.lit?.slice() ?? []; S.kills = from?.kills ?? 0; reset();
       me.base = 110; me.max = me.base + me.bonus.hp; me.hp = me.max; me.power = 1.1; for (const id in lamps) S.lit.includes(id) ? lamps[id].light() : lamps[id].dark();
       if (from?.x != null && y(from.x, from.z) > SLACK.value) me.place(from.x, from.z, Math.PI * 0.75); else me.place(POI.overlook[0], POI.overlook[1], Math.atan2(T[0] - POI.overlook[0], T[1] - POI.overlook[1]));
       gen = main(); wait = 0;
