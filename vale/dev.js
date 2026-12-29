@@ -5,8 +5,10 @@ export function shot(ang,d,h,fov=36,look=1.5,n=6){const oc=v.me.camera;v.me.came
 export function at(p,t,fov=40,n=4){const oc=v.me.camera;v.me.camera=c=>{c.position.set(...p);c.fov=fov;c.updateProjectionMatrix();c.lookAt(...t);};v.still(n);v.me.camera=oc;}
 export async function ready(){for(let i=0;i<120&&!window.vale;i++)await new Promise(r=>setTimeout(r,500));return !!window.vale;}
 // automated player
-const B={falls:0,log:[],stuck:0,lx:0,lz:0};export {B as bot};
+const B={falls:0,pick:0,log:[],stuck:0,lx:0,lz:0};export {B as bot};
 function step(){const me=v.me,S=v.story.S,Q=v.quests.Q,K=v.keys;K.clear();
+  for(const q of ['ask','choice']){const n=el(q);if(!n.hidden){const L=[...n.querySelectorAll('button:not(:disabled)')];L[Math.min(L.length-1,B.pick??0)]?.click();v.fast(2);return;}} // B.pick chooses which answer
+  if(v.state!=='play')return;
   if(S.busy){v.story.next();v.fast(3);return;}
   if(me.dead){B.falls++;el('again').click();v.fast(5);return;}
   if(!B.mortal)me.hp=me.max;
