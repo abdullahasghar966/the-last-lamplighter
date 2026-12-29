@@ -5,7 +5,8 @@ import { buildSheet } from './cloth.js';
 import { PACK } from './pack.js';
 import { real } from './real.js';
 import { buildLower } from './lower.js';
-import { height, POI, ROADS, shadeSpot, slope, roadD } from './terrain.js';
+import { buildFestival } from './festival.js';
+import { height, POI, SLACK, ROADS, shadeSpot, slope, roadD } from './terrain.js';
 import { ENV } from './sky.js';
 const { sin, cos, PI, abs, hypot, max, min } = Math, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 
@@ -85,16 +86,17 @@ export function buildTown(scene, hash, modest) {
   // broken floating ring over the spire, and distant sky-islands
   const halo3 = new THREE.Group(); { const g = []; for (let i = 0; i < 22; i++) { if (i % 7 === 3) continue; const a = i / 22 * 2 * PI; g.push(tint(box(6.6, 2.4 + r(), 3.2, 0, 0, 27).rotateY(a), pickDark(r))); } halo3.add(new THREE.Mesh(merge(g.map(q => wuv(q))), M.stone)); halo3.position.set(POI.spire[0], height(...POI.spire) + 62, POI.spire[1] - 34); scene.add(halo3); }
   const isles = []; for (const [x, y, z, s] of [[-160, 150, -240, 26], [260, 175, -260, 34], [390, 140, 120, 22], [-420, 165, 150, 30], [90, 190, 420, 24]]) { const g = new THREE.Group(), sd = r() * 30, rock = sheet(40, 22, (u, v) => { const a = u * 2 * PI, t = 1 - v, R = s * (1 + 0.2 * noise3(cos(a) * 2, sd, sin(a) * 2)) * max(0.02, Math.pow(1 - t, 0.6)), k = 1 + 0.4 * fbm3(sin(a) * 2.5 + sd, t * 5, cos(a) * 2.5, 3) * min(1, t * 6); return [sin(a) * R * k, -t * s * 1.7, cos(a) * R * k]; }, { closed: true, uvScale: [14, 8] }); g.add(new THREE.Mesh(tint(rock, '#b9a99c'), M.stone)); const tp = sheet(40, 8, (u, v) => { const a = u * 2 * PI, R = s * (1 - v) * (1 + 0.2 * noise3(cos(a) * 2, sd, sin(a) * 2)) * 1.02; return [sin(a) * R, 0.1 + s * 0.16 * smooth(0, 0.8, v), cos(a) * R]; }, { closed: true }); g.add(new THREE.Mesh(tint(tp, '#6f9a3c'), M.wood)); g.position.set(x, y, z); g.userData = { y, p: r() * 6 }; scene.add(g); isles.push(g); }
+  const fest = buildFestival(scene, halo);
   // build one mesh per material
   for (const k of ['wall', 'roof', 'wood', 'stone', 'gild', 'glow', 'wall2', 'glow2']) { const list = k === 'wood' ? L.wood.concat(L.paint) : L[k]; if (!list.length) continue; const buckets = new Map(); for (const g of list) { g.computeBoundingSphere(); const c = g.boundingSphere.center, q = `${Math.floor((c.x + 30) / 62)},${Math.floor((c.z - 90) / 62)}`; (buckets.get(q) || buckets.set(q, []).get(q)).push(g); } for (const b of buckets.values()) { const m = new THREE.Mesh(merge(b), M[k]); m.castShadow = m.receiveShadow = !k.startsWith('glow'); scene.add(m); } }
   // chimney smoke
   const sm = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: halo, color: 0xcfd3da, transparent: true, opacity: 0.16, depthWrite: false }), smoke.length * 5), O = new THREE.Object3D(); sm.frustumCulled = false; scene.add(sm);
   const lights = [0, 1, 2].map(() => { const l = new THREE.PointLight('#ffa552', 0, 16, 1.7); scene.add(l); return l; }); let tk = 0;
-  return { awnings, blast(p, k) { for (const c of awnings) if (c.center.distanceTo(p) < 7 + k * 3) c.blast(p, k * 9); }, M, lower, beacons, home, spots, stalls, lampP, flame, halo, past: false, night(k) { M.wall.emissiveIntensity = k * 1.5; M.wall2.emissiveIntensity = this.past ? k * 1.5 : 0; M.glow2.color.set(this.past ? '#ffb45e' : '#1c1f26').multiplyScalar(this.past ? 0.8 + 1.6 * k : 1); M.glow.color.set('#ffb45e').multiplyScalar(0.8 + 1.6 * k); lights.forEach(l => { l.userData.k = k * 26; }); }, update(t, dt, p, cam) {
+  return { awnings, blast(p, k) { for (const c of awnings) if (c.center.distanceTo(p) < 7 + k * 3) c.blast(p, k * 9); }, M, lower, fest, beacons, home, spots, stalls, lampP, flame, halo, past: false, night(k) { M.wall.emissiveIntensity = k * 1.5; M.wall2.emissiveIntensity = this.past ? k * 1.5 : 0; M.glow2.color.set(this.past ? '#ffb45e' : '#1c1f26').multiplyScalar(this.past ? 0.8 + 1.6 * k : 1); M.glow.color.set('#ffb45e').multiplyScalar(0.8 + 1.6 * k); lights.forEach(l => { l.userData.k = k * 26; }); }, update(t, dt, p, cam) {
     if (dt > 0) for (const c of awnings) if (c.center.distanceTo(p) < 34) c.update(t, dt);
     mills.forEach((m, i) => { m.rotation.z = t * (0.5 + i * 0.12); }); halo3.rotation.y = t * 0.05; halo3.position.y = height(...POI.spire) + 62 + sin(t * 0.3) * 1.6; for (const g of isles) g.position.y = g.userData.y + 2 * sin(t * 0.16 + g.userData.p);
     if (hypot(p.x - tx, p.z - tz) < 230) smoke.forEach((s, i) => { for (let k = 0; k < 5; k++) { const q = (t * 0.09 + k / 5 + i * 0.37) % 1; O.position.set(s[0] + q * q * 5 + sin(t + i) * 0.2, s[1] + q * 8, s[2] + q * 2.4); O.quaternion.copy(cam.quaternion); O.scale.setScalar((0.7 + q * 4) * smooth(1, 0.7, q)); O.updateMatrix(); sm.setMatrixAt(i * 5 + k, O.matrix); } }); sm.instanceMatrix.needsUpdate = true;
-    if (tk++ % 20 === 0) { const n = lampP.map(q => [q.distanceToSquared(p), q]).sort((a, b) => a[0] - b[0]); lights.forEach((l, i) => { l.position.copy(n[i][1]); l.intensity = l.userData.k || 0; }); } } };
+    if (tk++ % 20 === 0) { const n = (this.past ? fest.lights : lampP.filter(q => q.y > SLACK.value)).map(q => [q.distanceToSquared(p), q]).sort((a, b) => a[0] - b[0]); lights.forEach((l, i) => { l.position.copy(n[i][1]); l.intensity = l.userData.k || 0; }); } } };
 }
 const pickDark = r => ['#c9ccd2', '#b9bdc6', '#d9dbe0'][(r() * 3) | 0];
 
