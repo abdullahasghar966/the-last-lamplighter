@@ -134,7 +134,15 @@ export function buildChapter2(W, { S, say, ask, goal, reach, use, fight, choose,
     yield* say(['Ougai', 'You are Tome\'s apprentice. Iori Hasami.'], ['Iori', 'Yes, sir.'], ['Ougai', 'Is she well?'], ['Iori', 'She\'s loud.'], ['Ougai', 'Good. Please tell her I asked.']); look(); yield 0.6; yield* fadeOut(0.9);
   }
 
-  const scenes = [inspect, road, test, climbers, registrar];
+  // ---------- 6. two portions ----------
+  function* portions() {
+    tidy(); sky.set('dusk'); inRoom(N.tome, -0.55, 0.45, -0.5, -0.6); enter(1.7, 1.9, PI * 1.15); matsu.join(); matsu.show(true); room.parcels(true); room.lamp(false); yield 0.7; ui.fade(false, 1.2); yield 1.2; yield* reach('Talk to Tome', ...room.at(-0.4, 0.8), 1.7); N.tome.tx = me.pos.x; N.tome.tz = me.pos.z; look(N.tome); yield 0.5;
+    yield* say(['Iori', 'I\'ve been drafted.'], ['Tome', 'I know. I packed.'], ['Tome', 'Rice, pickles, a bit of fish. Don\'t eat the pickles first.'], ['Iori', 'The Registrar asked after you.'], ['Tome', 'Did he. He was always polite.']); me.freeze = true; yield shot(room.p(0.75, 1.42, 0.35), room.p(-0.42, 0.88, -0.46), 3.4, { p2: room.p(0.4, 1.3, 0.12), fov: 34 }); me.shot = null; look(N.tome);
+    yield* say(['Iori', 'There are two.'], ['Tome', 'Are there.'], ['Iori', 'It can\'t eat, Tome.'], ['Tome', 'I know it can\'t eat. I\'ve got manners.']); look(matsu.pos, 0.7); yield* say(['Matsu', 'Which one is mine?']); look(N.tome); yield* say(['Tome', 'The little one.'], ['Matsu', 'I\'m going to carry it all the way.']); look(); room.parcels(false); snd.play('chime');
+    yield* use('Light the lamp', 'Light the lamp in the window', ...room.at(...room.window), 1.4); S.lit.includes('home') || S.lit.push('home'); me.c.play('bless'); room.lamp(true); snd.play('chime'); G.fx.burst(room.p(-1.4, 1.1, 2.85), '#ffd9a0', 26, 1.2, { grav: -0.8 }); yield 1.8; N.tome.tx = me.pos.x; N.tome.tz = me.pos.z; look(N.tome); yield 0.5; yield* say(['Tome', 'I\'ll see to that while you\'re gone.'], ['Iori', 'It\'s just for the light.'], ['Tome', 'I know what it\'s for. Go to bed.']); look(); yield 0.4; yield* fadeOut(1.2);
+  }
+
+  const scenes = [inspect, road, test, climbers, registrar, portions];
   function* play() {
     if (S.step === 0 && S.sub === 0) yield* breather(); ui.fade(true, 0); me.base = 120; me.max = me.base + me.bonus.hp; me.hp = me.max; yield 0.1;
     for (let i = min(S.step, scenes.length - 1); i < scenes.length; i++) { S.step = i; save(); yield* scenes[i](); if (me.dead) return; S.sub = 0; }
