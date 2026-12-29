@@ -125,7 +125,16 @@ export function buildChapter2(W, { S, say, ask, goal, reach, use, fight, choose,
     sayo.pace = 1.5; sayo.look = [me.pos.x, me.pos.z]; sayo.to = span(u + 3, 0); me.shot = null; ui.fade(true, 0.3); yield 0.5; sayoOn(u + 2.6, 0); sayo.look = [me.pos.x, me.pos.z]; place(u, 0); ui.fade(false, 0.5); me.freeze = true; atSayo(); yield 1; yield* say(['Iori', 'Did you see what it was holding?'], ['Sayo', 'No.'], ['Iori', 'You were right in front of it.'], ['Sayo', 'I do not look. It makes the cut untidy.'], ['Iori', '...'], ['Sayo', 'Come. He is waiting, and he does not like to keep people.']); look(); yield* fadeOut(0.6);
   }
 
-  const scenes = [inspect, road, test, climbers];
+  // ---------- 5. the Registrar ----------
+  function* registrar() {
+    tidy(); sky.set('day'); matsu.leave(); muster(false); const o = span(-1.4, 0), O = N.ougai; stand(O, ...o, 40, ...span(-10)); sayoAt(...((p) => [p[0], p[1]])(span(-0.6, 2.4)), deck.deckY(0)); sayo.look = span(-10); me.place(...span(-9.6, 0.4), deck.yaw, 40); matsu.join(); yield 0.5; ui.fade(false, 1); const over = (u, v, h) => { const [x, z] = span(u, v); return V(x, max(hash.ground(x, z, 60), O.y) + h, z); }; me.freeze = true; yield shot(over(-16, 3.5, 3), V(O.x, O.y + 0.8, O.z), 4.6, { p2: over(-13.6, 1.6, 2.5), fov: 40 }); const listen = o => shot(D(-4.5, 1.25, 1.75), V(O.x, O.y + 1.42, O.z), 12, { p2: D(-4.1, 1.1, 1.65), fov: 38, ...o }); listen(); yield 0.4;
+    yield* say(['Ougai', 'Good afternoon. My name is Ougai Teshima. I am the Registrar.'], ['Ougai', 'Thank you for coming. I know that most of you were not asked politely.'], ['Ougai', 'Mr. Hane, how is your mother\'s hip? Good. I am glad.']); me.freeze = true; const w = SLACK.value;
+    shot(D(16, 9, 2.2), V(...(([x, z]) => [x, w, z])(span(34, 2))), 7, { p2: D(15, 8, 0.4), fov: 48 }); yield 1.2; yield* say(['Ougai', 'I will not ask you to swear anything to me. I have never found that it helps.']); listen({ fov: 30 }); yield* say(['Ougai', 'I will only ask you to look at how high the water is, and then go to work.']);
+    yield 1.4; yield* say(['Ougai', 'That is all. Please be careful.']); yield 0.5; me.shot = null; const by = span(-7.8, 0.2); O.drive = (q, dt) => { const dx = by[0] - q.x, dz = by[1] - q.z, d = hypot(dx, dz); if (d < 0.2) { q.yaw += wrap(atan2(me.pos.x - q.x, me.pos.z - q.z) - q.yaw) * min(1, dt * 4); return 0; } q.yaw += wrap(atan2(dx, dz) - q.yaw) * min(1, dt * 5); q.x += dx / d * min(d, dt * 1.3); q.z += dz / d * min(d, dt * 1.3); return 1.3; }; me.freeze = true; for (let t = 0; t < 7; t += 0.05) { look(O, 1.5); if (hypot(by[0] - O.x, by[1] - O.z) < 0.22) break; yield 0.05; } yield 0.4; look(O, 1.5);
+    yield* say(['Ougai', 'You are Tome\'s apprentice. Iori Hasami.'], ['Iori', 'Yes, sir.'], ['Ougai', 'Is she well?'], ['Iori', 'She\'s loud.'], ['Ougai', 'Good. Please tell her I asked.']); look(); yield 0.6; yield* fadeOut(0.9);
+  }
+
+  const scenes = [inspect, road, test, climbers, registrar];
   function* play() {
     if (S.step === 0 && S.sub === 0) yield* breather(); ui.fade(true, 0); me.base = 120; me.max = me.base + me.bonus.hp; me.hp = me.max; yield 0.1;
     for (let i = min(S.step, scenes.length - 1); i < scenes.length; i++) { S.step = i; save(); yield* scenes[i](); if (me.dead) return; S.sub = 0; }
