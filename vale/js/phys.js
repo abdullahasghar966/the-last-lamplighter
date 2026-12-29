@@ -4,7 +4,7 @@ import { clamp } from './sculpt.js';
 export function buildHash() {
   const M = new Map(), C = 12, key = (a, b) => a * 4096 + b, cell = v => Math.floor((v + 2000) / C), add = (o, x, z, R) => { for (let a = cell(x - R); a <= cell(x + R); a++) for (let b = cell(z - R); b <= cell(z + R); b++) { const k = key(a, b); (M.get(k) || M.set(k, []).get(k)).push(o); } }, decks = [];
   const H = {
-    decks, circle(x, z, r, top = 1e9) { add({ x, z, r, top }, x, z, r + 1); }, box(x, z, hw, hd, ry, top = 1e9, tall = false) { add({ x, z, hw, hd, c: Math.cos(ry), s: Math.sin(ry), top, tall }, x, z, Math.hypot(hw, hd) + 1); },
+    decks, circle(x, z, r, top = 1e9) { add({ x, z, r, top }, x, z, r + 1); }, box(x, z, hw, hd, ry, top = 1e9, tall = false) { const o = { x, z, hw, hd, c: Math.cos(ry), s: Math.sin(ry), top, tall }; add(o, x, z, Math.hypot(hw, hd) + 1); return o; },
     deck(x, z, hw, hd, ry, y) { decks.push({ x, z, hw, hd, c: Math.cos(ry), s: Math.sin(ry), y }); },
     disc(x, z, r, y) { decks.push({ x, z, r, y }); },
     extra: null, ground(x, z, y = 1e9, self) { let g = height(x, z); if (H.extra) g = Math.max(g, H.extra(x, z, y, self)); for (const d of decks) { const dx = x - d.x, dz = z - d.z; if (Math.abs(dx) > 40 || Math.abs(dz) > 40) continue; if (d.r) { if (dx * dx + dz * dz < d.r * d.r && y > d.y - 0.9) g = Math.max(g, d.y); continue; } const u = dx * d.c - dz * d.s, v = dx * d.s + dz * d.c, dy = typeof d.y === 'function' ? d.y(u, v) : d.y; if (Math.abs(u) < d.hw && Math.abs(v) < d.hd && y > dy - 0.9) g = Math.max(g, dy); } return g; },
