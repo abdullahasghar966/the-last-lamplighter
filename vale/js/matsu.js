@@ -6,7 +6,7 @@ import { buildBody, rope } from './matsubody.js';
 const { sin, cos, atan2, hypot, min, max, abs, PI } = Math, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), wrap = a => atan2(sin(a), cos(a));
 
 export function buildMatsu({ scene, camera, hash, me, people, G }) {
-  const b = buildBody(), { fx } = G, pos = V(), v = V(), look = V(), M = { pos, with: false, still: 0 }; scene.add(b.G); b.G.visible = false;
+  const b = buildBody(), { fx } = G, pos = V(), v = V(), look = V(), M = { pos, with: false, still: 0, onPulse: [] }; scene.add(b.G); b.G.visible = false;
   let scared = 0, yaw = 0, ph = 0, hy = 0, hp = 0, vy = 0, hop = 0, stuck = 0, gone = 0, size = 0;
   const near = (x, z) => { for (let a = 0; a < 6.3; a += 0.7) { const p = { x: x + sin(a) * 1.4, y: me.pos.y, z: z + cos(a) * 1.4 }; hash.push(p, 0.25); const y = hash.ground(p.x, p.z, me.pos.y + 0.8); if (y > SLACK.value + 0.05 && abs(y - me.pos.y) < 1.2) return V(p.x, y, p.z); } return me.pos.clone(); };
   // unravel in one place and wind up again beside Iori
@@ -55,7 +55,7 @@ export function buildMatsu({ scene, camera, hash, me, people, G }) {
   M.pulse = () => {
     if (!M.with || me.freeze || me.dead) return false; if (charge < 1) { G.note('The lantern is still dim'); return false; } charge = 0; lit = 1; const p = (hid ? me.pos : pos).clone(); p.y += 0.7;
     fx.flash(p, '#ffe2ac', 4.6, 0.45); fx.flash(p, '#ffffff', 2, 0.2); fx.ring(p.clone().setY(p.y - 0.6), '#ffd9a0', REACH); fx.ring(p.clone().setY(p.y - 0.5), '#fff4dc', REACH * 0.6); fx.burst(p, '#ffd9a0', 60, 7, { grav: 0 }); fx.sound.play('chime'); fx.sound.play('whoosh');
-    let hit = 0; for (const e of G.beasts.near(p, REACH)) { const s = e.K.boss ? 0.9 : 2.8; e.awake = true; e.stag = max(e.stag, s); e.flash = 1; if (e.state !== 'chase') { e.state = 'chase'; e.cd = max(e.cd, 0.4); } held.push({ e, t: s }); hit++; } if (hit && !hid) M.say(BRAVE[br++ % BRAVE.length], 1.7); return true;
+    let hit = 0; for (const e of G.beasts.near(p, REACH)) { const s = e.K.boss ? 0.9 : 2.8; e.awake = true; e.stag = max(e.stag, s); e.flash = 1; if (e.state !== 'chase') { e.state = 'chase'; e.cd = max(e.cd, 0.4); } held.push({ e, t: s }); hit++; } for (const f of M.onPulse) f(p); if (hit && !hid) M.say(BRAVE[br++ % BRAVE.length], 1.7); return true;
   };
   function lantern(t, dt) { charge = min(1, charge + dt / WAIT); lit = max(0, lit - dt * 1.4); b.paper.color.set('#ffdca8').multiplyScalar(0.3 + 0.75 * charge * charge + 2 * lit); for (let i = held.length - 1; i >= 0; i--) { const h = held[i]; h.t -= dt; if (h.t < 0 || h.e.dead) { held.splice(i, 1); continue; } if (Math.random() < dt * 14) { const a = t * 5 + i; fx.burst(at3.set(h.e.pos.x + sin(a) * h.e.r, h.e.pos.y + h.e.h * 0.9, h.e.pos.z + cos(a) * h.e.r), '#ffd9a0', 1, 0.4, { grav: -0.3, size: 0.09, life: 0.7 }); } } }
 
