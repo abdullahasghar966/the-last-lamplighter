@@ -53,7 +53,7 @@ export function buildPrologue(W, { S, say, goal, use, save }) {
   }
 
   function* play() {
-    ui.fade(true, 0); begin(); me.place(...at(133.4, 0.6), atan2(...at(131, 1.4).map((q, i) => q - at(133.4, 0.6)[i]))); yield 0.8;
+    ui.fade(true, 0); yield 0.1; begin(); me.place(...at(133.4, 0.6), atan2(...at(131, 1.4).map((q, i) => q - at(133.4, 0.6)[i]))); yield 0.8;
     ui.card('Eight years ago'); yield 2.8; ui.card(''); yield 0.9; ui.fade(false, 2.2);
     yield shot(P(146, 9, 7.4), P(135, 0, 3), 5.5, { p2: P(141, 6, 4.4), l2: P(132, 1, 2.6), fov: 48 }); me.shot = null; ui.title('Lower Lowhem', 'The last night of the festival'); me.lookAt = V(nagi.x, nagi.y + 0.95, nagi.z);
     yield* say(['Nagi', 'One more game. Then home.'], ['Iori', 'You said that before the last game.'], ['Nagi', 'That was a different one more.'], ['Nagi', 'I hide, you look. No peeking!']); me.lookAt = null;
