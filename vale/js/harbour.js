@@ -67,6 +67,10 @@ export function buildHarbour({ scene, hash, placer, box, tint, M, lampP }) {
   const cx = (W.x0 + W.x1) / 2, cz = (W.z0 + W.z1) / 2; hash.deck(cx, cz, (W.x1 - W.x0) / 2 + 0.1, (W.z1 - W.z0) / 2, 0, (u, v) => { const i = cellAt(min(W.x1 - 0.01, max(W.x0, cx + u)), cz + v); return i < 0 || whole[i] ? W.y : -99; });
   for (let i = 0; i <= W.nx; i++) for (const z of [W.z0, cz - pd / 2, cz + pd / 2, W.z1]) cyl(W.x0 + i * pw, z, 2, i % 2 ? W.y - 0.1 : z === W.z0 || z === W.z1 ? W.y + 1.1 : W.y - 0.1, 0.17); lamp(W.x0 + 0.5, W.y, W.z0 + 0.5); lamp(W.x0 + 0.5, W.y, W.z1 - 0.5);
 
-  return { boat, makeBoat: c => makeBoat(M, tint, c), lofts: { a: [139, 34], b: [139, 52], c: [139, 70] },
+  // ---------- nets that something has tied across the way: 'in' shuts the jetty, 'out' shuts the wharf ----------
+  const tangles = {}; for (const [k, x] of [['in', 137.4], ['out', 177.2]]) { const g = new THREE.Group(), T = []; for (let i = 0; i < 3; i++) T.push(sheet(10, 9, (u, v) => [x + (i - 1) * 0.3 + 0.2 * sin(v * 6 + u * 4 + i), Y1 + 3.7 * (1 - v) - 0.5 * 4 * u * (1 - u) * (1 - v), JETTY - 2.3 + 4.6 * u], { uvScale: [6, 5] })); const m = new THREE.Mesh(merge(T), netM); m.castShadow = true; g.add(m); for (let i = 0; i < 6; i++) { const a = V(x, Y1 + r() * 3.6, JETTY - 2.3), b = V(x, Y1 + r() * 3.6, JETTY + 2.3), c = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, a.distanceTo(b), 6).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), b.clone().sub(a).normalize())), M.gild); c.material = new THREE.MeshLambertMaterial({ color: 0x4a4238 }); c.position.lerpVectors(a, b, 0.5); g.add(c); } g.visible = false; scene.add(g); tangles[k] = { g, wall: hash.box(x, JETTY, 0.4, 2.6, 0, -1e9) }; }
+  const tangle = (k, on) => { tangles[k].g.visible = on; tangles[k].wall.top = on ? Y1 + 6 : -1e9; };
+
+  return { boat, tangle, makeBoat: c => makeBoat(M, tint, c), lofts: { a: [139, 34], b: [139, 52], c: [139, 70] },
     wharf: { mid, cellAt, whole: i => !!whole[i], count: whole.length, break(i) { if (!whole[i]) return false; whole[i] = 0; lay(i); return true; }, mend() { whole.fill(1); for (let i = 0; i < whole.length; i++) lay(i); }, nearest(x, z) { let b = 0, bd = 1e9; for (let i = 0; i < whole.length; i++) if (whole[i]) { const [a, c] = mid(i), d = hypot(a - x, c - z); if (d < bd) { bd = d; b = i; } } return mid(b); } } };
 }
