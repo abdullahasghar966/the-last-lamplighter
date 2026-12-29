@@ -14,9 +14,9 @@ export function buildMatsu({ scene, camera, hash, me, people, G }) {
 
   // ---------- hiding: nobody else may see a living Unkept, so near people Matsu becomes a knot of cord on Iori's belt ----------
   const knot = new THREE.Mesh(merge([new THREE.TorusKnotGeometry(0.05, 0.017, 90, 7, 2, 3), rope([V(0, -0.04, 0), V(0.012, -0.12, 0.01), V(-0.004, -0.2, 0)], 0.009, 14, 6), rope([V(0.02, -0.04, 0), V(0.04, -0.1, -0.01), V(0.034, -0.16, 0)], 0.009, 14, 6)]), b.cord); knot.position.set(-0.085, 0.055, 0.142); knot.rotation.y = -0.35; knot.castShadow = true; knot.scale.setScalar(0.001); me.c.bones.hips.add(knot);
-  let hid = false, clear = 0, told = false, tied = 0;
+  let shown = false, perched = null, hid = false, clear = 0, told = false, tied = 0;
   const seen = () => { const s = G.sayo; if (s.mode !== 'off' && s.mode !== 'ally' && hypot(s.pos.x - me.pos.x, s.pos.z - me.pos.z) < 11) return true; for (const p of people.list) if (p.name !== 'Tome' && !p.drive && !p.still && hypot(p.x - me.pos.x, p.z - me.pos.z) < 7.5 && abs(p.y - me.pos.y) < 4) return true; return false; };
-  function hide(dt) { if (seen()) { clear = 1.4; if (!hid) { hid = true; fx.burst(pos.clone().setY(pos.y + 0.5), '#e0303a', 16, 1.6, { grav: -0.4 }); if (!told) { told = true; G.note('Matsu hides on your belt'); } } } else if (hid && (clear -= dt) < 0 && me.grounded) { hid = false; appear(); } tied += ((hid ? 1 : 0) - tied) * min(1, dt * 9); if (up) tied = 0; knot.scale.setScalar(max(0.001, tied)); knot.visible = tied > 0.02; }
+  function hide(dt) { if (!shown && seen()) { clear = 1.4; if (!hid) { hid = true; fx.burst(pos.clone().setY(pos.y + 0.5), '#e0303a', 16, 1.6, { grav: -0.4 }); if (!told) { told = true; G.note('Matsu hides on your belt'); } } } else if (hid && (clear -= dt) < 0 && me.grounded) { hid = false; appear(); } tied += ((hid ? 1 : 0) - tied) * min(1, dt * 9); if (up) tied = 0; knot.scale.setScalar(max(0.001, tied)); knot.visible = tied > 0.02; }
 
   Object.defineProperty(M, 'hidden', { get: () => hid });
 
@@ -75,8 +75,10 @@ export function buildMatsu({ scene, camera, hash, me, people, G }) {
   // ---------- small talk ----------
   const LINES = ['Is soup always that hot? I put my hand in. I don\'t think you\'re meant to.', 'That cloud looks like a slightly different cloud.', 'You\'ve got very long legs. I\'ve noticed that about people.', 'People wave at me sometimes. Then they stop waving.', 'If I come undone, just put me in a pocket. It\'s happened before.', 'I count when I\'m frightened. It goes up to ninety-nine. That\'s where it stops.', 'Is it rude to look at people who are asleep? I wasn\'t. I\'m only asking.', 'Tome said I was underfoot. I checked. I was next to foot.']; let li = -1;
   return Object.assign(M, {
-    join() { me.wings = true; if (!M.with) { M.with = true; b.G.visible = true; appear(); } }, leave() { me.wings = up = false; open = 0; K.visible = false; for (const { m } of strings) m.visible = false; M.with = hid = false; tied = 0; charge = 1; held.length = 0; n = -1; sayT = rest = 0; bub.hidden = true; b.G.visible = knot.visible = false; },
+    join() { me.wings = true; if (!M.with) { M.with = true; b.G.visible = true; if (perched) { perched = null; size = 1; vy = 0; } else appear(); } },
+    // sit somewhere, very still. show(true) stops Matsu hiding from people
+    perch(x, y, z, a, boat) { if (!perched) size = 1; perched = { boat }; M.with = false; pos.set(x, y, z); yaw = a; v.set(0, 0, 0); b.G.visible = true; }, show(on) { shown = on; }, leave() { perched = null; shown = false; me.wings = up = false; open = 0; K.visible = false; for (const { m } of strings) m.visible = false; M.with = hid = false; tied = 0; charge = 1; held.length = 0; n = -1; sayT = rest = 0; bub.hidden = true; b.G.visible = knot.visible = false; },
     chat: () => LINES[li = (li + 1) % LINES.length], ready: () => M.with && !hid && !G.cast.on && scared < 0.3 && M.still > 1.2 && hypot(me.pos.x - pos.x, me.pos.z - pos.z) < 2.2,
-    update(t, dt) { if (!M.with) return; lantern(t, dt); danger(dt); hide(dt); kite(t, dt); if (up) { pos.copy(me.pos); } else if (hid) { size = max(0, size - dt * 5); if (size > 0) pose(t, dt, 0); else pos.copy(me.pos); } else { size = min(1, size + dt * 3); pose(t, dt, follow(dt)); } b.G.visible = size > 0.01; }
+    update(t, dt) { if (perched) { pose(t, dt, 0); b.G.position.y = pos.y - 0.2; b.legs.forEach((l, i) => { l.rotation.x = -1.42 + 0.06 * sin(t * 1.3 + i * 2); }); return; } if (!M.with) return; lantern(t, dt); danger(dt); hide(dt); kite(t, dt); if (up) { pos.copy(me.pos); } else if (hid) { size = max(0, size - dt * 5); if (size > 0) pose(t, dt, 0); else pos.copy(me.pos); } else { size = min(1, size + dt * 3); pose(t, dt, follow(dt)); } b.G.visible = size > 0.01; }
   });
 }
