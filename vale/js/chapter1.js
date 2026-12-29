@@ -44,7 +44,16 @@ export function buildChapter1(W, { S, say, goal, reach, use, talkTo, fight, choo
     ui.fade(true, 0.8); yield 1.1;
   }
 
-  const scenes = [funeral];
+  // ---------- 2. the night ----------
+  function harbourAtNight(open) { sky.set('night'); cast.rise({ x: 199, z: 43 }); port.tangle('in', !open); if (!open) threads.add('anchor', V(136.1, Y4 + 1.5, 72.6), V(137.4, Y1 + 3.2, JETTY + 2), { strands: 3, sag: 3.2 }); layKnots(); tally(); }
+  function* night() {
+    ui.fade(true, 0); ui.card('That night'); harbourAtNight(false); me.place(...home.at, home.yaw + PI); matsu.leave(); yield 2.4; ui.card(''); snd.play('boom'); snd.play('bell', 0.25); G.shake(0.3); yield 1; ui.fade(false, 0.8); look(N.tome);
+    yield* say(['Tome', 'That came from the harbour.'], ['Iori', 'It\'s Kihei\'s. I left one.'], ['Tome', 'You left one.'], ['Iori', 'It was too thick to cut.'], ['Tome', 'Then it\'ll be thick enough to hurt somebody. Go.']); look();
+    yield* reach('Go down to the harbour', 129, 44, 5); me.freeze = true; yield shot(V(147, 11.6, 48.5), V(198, 13.5, 43), 5.5, { p2: V(160, 11, 47), fov: 36 }); me.shot = null; me.freeze = false;
+    yield* say(['Iori', 'It isn\'t looking for anybody. It\'s looking at the sea.'], ['Iori', 'It has tied the jetty shut. That line runs up to the top of the lofts.']);
+  }
+
+  const scenes = [funeral, night];
   function* play() {
     ui.fade(true, 0); yield 0.1; tidy(); for (let i = min(S.step, scenes.length - 1); i < scenes.length; i++) { S.step = i; save(); yield* scenes[i](); if (me.dead) return; }
     S.step = 0; S.ch = 2; boat.visible = S.flags.keep_ch1 !== false; me.place(...home.at, home.yaw); ui.reward(...(S.flags.keep_ch1 ? ['Past the breakwater', 'Tarou lends you his boat. Use it at the harbour to travel.'] : ['Funeral Work', 'The harbour is quiet']), 'Chapter 1 complete'); save(); ui.fade(false, 1.4);
