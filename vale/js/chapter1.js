@@ -1,0 +1,53 @@
+// CH1_LOWHEM: Funeral Work. A funeral, a night hunt through the net lofts, a small red stranger, and a father who cannot stop looking at the sea.
+import * as THREE from 'three';
+import { Y1, Y2, Y3, Y4, BOAT, JETTY, GAP } from './harbour.js';
+const { hypot, sin, cos, atan2, min, max, PI } = Math, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), wrap = a => atan2(sin(a), cos(a));
+export const KNOTS = 3;
+
+export function buildChapter1(W, { S, say, goal, reach, use, talkTo, fight, choose, save, rest, power }) {
+  const { me, matsu, cast, threads, knots, town, people, sky, hash, beasts, G, ui, scene } = W, N = people.named, port = town.harbour, home = town.home, snd = G.sound, boat = port.boat.G; let crowd = [], away = [], clock = 0, row = null, props = [];
+  const shot = (p, l, dur, o = {}) => { me.shot = { p, l, dur, ...o }; return dur; }, look = (p, h = 1.45) => { me.lookAt = p && V(p.x, p.y + h, p.z); }, face = (x, z) => atan2(x - me.pos.x, z - me.pos.z), mine = () => S.knots.length;
+  const put = o => { scene.add(o); props.push(o); return o; }, chest = (p, h = 1.15) => () => V(p.x, p.y + h * p.s, p.z);
+
+  // ---------- people ----------
+  const stand = (p, x, z, y, tx, tz) => { if (!p.was1) { p.was1 = { x: p.x, z: p.z, y: p.y, hub: p.hub, home: p.home, fixed: p.fixed, name: p.name, yaw: p.yaw }; away.push(p); } p.x = x; p.z = z; p.y = y; p.go = null; p.tx = tx; p.tz = tz; p.yaw = atan2(tx - x, tz - z); p.drive = (q, dt) => { const d = hypot(me.pos.x - q.x, me.pos.z - q.z), near = q.heed && d < 5; q.yaw += wrap(atan2((near ? me.pos.x : q.tx) - q.x, (near ? me.pos.z : q.tz) - q.z) - q.yaw) * min(1, dt * 3); return 0; }; return p; };
+  const send = p => { if (!p.was1) return; Object.assign(p, p.was1); p.drive = null; p.heed = p.air = false; p.sink = 0; delete p.was1; }, everyoneHome = () => { for (const p of away) send(p); away = []; crowd = []; };
+  const walkers = people.list.filter(p => p.role === 'walk' && !p.name), someone = (i, ...a) => stand(walkers[i], ...a);
+  function tidy() { everyoneHome(); for (const o of props) { o.removeFromParent(); } props = []; threads.clear(); knots.clear(); beasts.clear(); cast.leave(); port.tangle('in', false); port.tangle('out', false); me.shot = null; if (me.seat) { me.seat = null; me.c.stop(); } me.freeze = false; me.lookAt = null; row = null; boat.position.set(BOAT[0], 7.52, BOAT[1]); boat.rotation.y = 0; boat.visible = true; W.scared = false; ui.boss(null); ui.side(''); }
+  const cutAnim = function* (id, big) { me.freeze = true; me.c.play(big ? 'slam' : 'sweep', { rate: 1.2 }); snd.play('whoosh'); yield big ? 0.62 : 0.36; if (id) threads.cut(id); yield 0.5; me.freeze = false; };
+  const fadeTo = function* (fn, hold = 0.6) { ui.fade(true, 0.7); yield 0.9; fn(); yield hold; ui.fade(false, 0.9); yield 0.3; };
+
+  // memory knots, in the order you are likely to meet them
+  const KEEP = [
+    { id: 'rod', look: 'rod', x: 142.4, y: Y2, z: 31.6, title: 'the small fishing rod', text: 'A child\'s rod. Never used. The price is still tied to it.' },
+    { id: 'chart', look: 'chart', x: 142.2, y: Y1, z: 53.2, hidden: true, title: 'the tide chart', text: 'One day is circled twice. Beside it, in careful letters: "T. is eleven."' },
+    { id: 'note', look: 'note', x: 132.6, y: Y1, z: 82.6, hidden: true, title: 'the folded note', text: '"Past the breakwater, just us two."' }];
+  const layKnots = () => { for (const k of KEEP) if (!S.knots.includes(k.id)) knots.add(k); }, tally = () => ui.side(mine() ? `Memory knots: ${mine()} of ${KNOTS}` : '');
+  knots.onFind = k => { if (!S.knots.includes(k.id)) S.knots.push(k.id); ui.reward(k.title.replace('the ', 'The '), k.text, `Memory knot ${mine()} of ${KNOTS}`); tally(); save(); };
+
+  // ---------- 1. the funeral ----------
+  function* funeral() {
+    sky.set('dusk'); matsu.leave(); me.place(130.4, 58, 0, Y1 + 1);
+    const M1 = someone(0, 130.6, 77.4, Y1, ...BOAT), M2 = someone(1, 131.4, 82.8, Y1, ...BOAT); crowd = [[129.6, 79.4], [129.2, 81.6], [131.2, 84.4], [129.4, 75.6]].map(([x, z], i) => someone(i + 2, x, z, Y1, ...BOAT)); const T = stand(N.tarou, 133.6, 80.4, Y1, ...BOAT);
+    { const cloth = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.22, 1.9, 6, 1, 10), new THREE.MeshLambertMaterial({ color: 0xe6e3da })), p = cloth.geometry.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) > 0) p.setY(i, 0.11 + 0.07 * sin(p.getZ(i) * 4) + 0.05 * cos(p.getX(i) * 7)); cloth.geometry.computeVertexNormals(); cloth.position.y = 0.42; boat.add(cloth); props.push(cloth); const f = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.055, 0), new THREE.MeshLambertMaterial({ color: 0xf6f1e2 }), 46), m = new THREE.Matrix4(); for (let i = 0; i < 46; i++) f.setMatrixAt(i, m.makeTranslation(sin(i * 2.4) * (0.2 + 0.4 * ((i * 7) % 10) / 10), 0.56 + 0.03 * (i % 3), -1.1 + 2.2 * ((i * 13) % 46) / 46)); boat.add(f); props.push(f); }
+    { const g = new THREE.Group(), w = new THREE.MeshLambertMaterial({ color: 0x8d7e66 }), b = (a, c, d, x, y) => { const o = new THREE.Mesh(new THREE.BoxGeometry(a, c, d), w); o.position.set(x, y, 0); o.castShadow = true; g.add(o); }; for (const s of [-1, 1]) b(0.06, 2.6, 0.06, s * 0.24, 1.3); for (let i = 0; i < 7; i++) b(0.48, 0.05, 0.05, 0, 0.25 + i * 0.36); g.position.set(134.05, Y1, 76.1); g.rotation.set(0.16, 0.5, 0); put(g); }
+    const from = V(BOAT[0] - 0.2, 8.35, BOAT[1]); threads.add('debt', from, chest(M1)); threads.add('ladder', from, V(134, Y1 + 1.4, 76.2), { sag: 0.25 }); threads.add('big', from, chest(T, 1), { strands: 4, sag: 0.3 });
+    yield 0.5; ui.fade(false, 1.4); yield shot(V(121, 13.5, 66), V(136, 9.4, 79), 5.5, { p2: V(124.5, 11.5, 70), fov: 42 }); me.shot = null; ui.title('Chapter 1', 'Funeral Work');
+    yield* reach('Go to the funeral by the boats', 130.4, 74, 2.6); look(M1);
+    yield* say(['Neighbour', 'You\'re the cutter.'], ['Iori', 'Iori Hasami. I\'m sorry about Kihei. This won\'t take long, and nobody will feel anything.'], ['Neighbour', 'What do you do with them? The promises?'], ['Iori', 'Nothing. They just stop.']); look();
+    ui.hint('The dead leave promises behind. They look like red thread. Go to a thread and press F to cut it.');
+    yield* use('Cut the thread', 'Cut the small threads', 133.2, 77.9, 2.1); yield* cutAnim('debt'); look(M1); yield* say(['Neighbour', 'Funny. There was something I was going to ask him for.'], ['Neighbour', 'It\'s gone.']); look();
+    yield* use('Cut the thread', 'Cut the other small thread', 134, 77.4, 2.1); yield* cutAnim('ladder'); look(M2); yield* say(['Old man', 'Is that my ladder? I was wondering where I\'d left it.']); look();
+    yield* use('Cut the thread', 'Cut the last thread', 134.2, 79.7, 2.2); me.freeze = true; me.c.play('slam', { rate: 1.1 }); snd.play('whoosh'); yield 0.7; snd.play('clang'); snd.play('thud'); threads.pluck('big'); G.shake(0.14); G.fx.burst(V(135.6, 9.1, 79.6), '#fff0d0', 40, 5); ui.note('It won\'t cut'); yield 1.5; me.freeze = false;
+    T.heed = true; look(T, 1); yield* say(['Tarou', 'Did Dad leave anything? For me?'], ['Iori', 'No.'], ['Iori', 'I\'m sorry.'], ['Tarou', 'That\'s all right. He was always just about to.']); look();
+    yield* reach('Go home to Tome', ...home.at, 3.2); look(N.tome); yield* say(['Tome', 'You\'re late.'], ['Iori', 'I\'m early.'], ['Tome', 'Then you\'re late for being early. How was it?'], ['Iori', 'Two small ones. A debt and a ladder.'], ['Tome', 'And?'], ['Iori', 'That was all.'], ['Tome', 'Mm. Eat something.']); look();
+    ui.fade(true, 0.8); yield 1.1;
+  }
+
+  const scenes = [funeral];
+  function* play() {
+    ui.fade(true, 0); yield 0.1; tidy(); for (let i = min(S.step, scenes.length - 1); i < scenes.length; i++) { S.step = i; save(); yield* scenes[i](); if (me.dead) return; }
+    S.step = 0; S.ch = 2; boat.visible = S.flags.keep_ch1 !== false; me.place(...home.at, home.yaw); ui.reward(...(S.flags.keep_ch1 ? ['Past the breakwater', 'Tarou lends you his boat. Use it at the harbour to travel.'] : ['Funeral Work', 'The harbour is quiet']), 'Chapter 1 complete'); save(); ui.fade(false, 1.4);
+  }
+  return { play, tidy, update(dt) { clock += dt; if (row) row(dt); } };
+}
