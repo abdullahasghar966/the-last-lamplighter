@@ -70,7 +70,17 @@ export function buildChapter2(W, { S, say, ask, goal, reach, use, fight, choose,
     yield* use('Go outside', 'Leave for the rope bridge', ...room.at(...room.door), 1.3); yield* fadeOut(0.6);
   }
 
-  const scenes = [inspect];
+  // ---------- 2. the road ----------
+  function* road() {
+    if (S.sub === 0 || !matsu.with || me.roof) { tidy(); sky.set('day'); const at = [[home.at[0] + sin(home.yaw) * 2, home.at[1] + cos(home.yaw) * 2], [78, 60], [100, 30]][min(2, S.sub)]; matsu.leave(); me.place(at[0], at[1], atan2(114 - at[0], 8 - at[1])); matsu.join(); yield 0.6; ui.fade(false, 0.9); }
+    if (S.sub === 0) { goal('Go to the great rope bridge', 78, 60); while (hypot(me.pos.x - 78, me.pos.z - 60) > 9) yield 0; matsu.count(); yield 1; yield* fight('Cut the Slips on the road', [['hound', 5, 4], ['hound', -4, 7], ['hound', 6, -3], ['hound', -5, -5]], 78, 60); S.sub = 1; save(); yield 0.8; look(matsu.pos, 0.7); if (!matsu.hidden) yield* say(['Matsu', 'There are more than yesterday.'], ['Iori', 'There are more every day.'], ['Matsu', 'Are people breaking more promises?'], ['Iori', 'Or making worse ones.']); look(); }
+    if (S.sub === 1) { goal('Go to the great rope bridge', 101, 28); while (hypot(me.pos.x - 101, me.pos.z - 28) > 9) yield 0; yield* fight('Clear the way to the bridge', [['wisp', 6, -5], ['wisp', -7, -3], ['hound', 3, 6], ['hound', -4, 5], ['hound', 0, -7]], 101, 28); S.sub = 2; save(); }
+    muster(true); yield* reach('Report to the rope bridge', ...span(-6), 4); S.sub = 0;
+  }
+  // the drafted cutters, on the bank by the bridge
+  const muster = watching => { const T = watching ? span(20) : span(-1.5); [[-9.5, -3.4], [-10.2, 2.6], [-8.8, 4.6], [-12, -0.8], [-12.6, 3.4], [-12.4, -4], [-7.6, -5.4], [-7.4, 6]].forEach(([u, v], i) => cutter(i, ...span(u, v), 40, ...T)); };
+
+  const scenes = [inspect, road];
   function* play() {
     if (S.step === 0 && S.sub === 0) yield* breather(); ui.fade(true, 0); me.base = 120; me.max = me.base + me.bonus.hp; me.hp = me.max; yield 0.1;
     for (let i = min(S.step, scenes.length - 1); i < scenes.length; i++) { S.step = i; save(); yield* scenes[i](); if (me.dead) return; S.sub = 0; }
