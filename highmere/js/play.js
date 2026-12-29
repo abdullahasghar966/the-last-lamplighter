@@ -1,4 +1,4 @@
-// Playable bout: you are Toren, Ilva is the computer. Both obey the same rules.
+// Playable bout: you are Iori, Sayo is the computer. Both obey the same rules.
 import * as THREE from 'three';
 import { clamp } from './sculpt.js';
 import { CLIPS } from './cast.js';
@@ -22,7 +22,7 @@ export function buildPlay(F, fx, S, api) {
   function attack(f, name, rate = 1) {
     if (busy(f)) return false; const m = MOVES[name]; f.blocking = false; f.goal = null; f.c.play(name, { rate });
     f.atk = { name, m, t: 0, at: m.at / rate, free: Math.min(CLIPS[name].len / rate, m.at / rate + (name === 'slam' ? 0.5 : 0.2)), lunged: false, done: false };
-    if (f === foe) { f.c.staff.glowAt(p1); fx.flash(p1, m.breaks ? '#ff4a3a' : '#d9c4ff', m.breaks ? 1.7 : 0.8, 0.28); } return true;
+    if (f === foe) { f.c.staff.glowAt(p1); fx.flash(p1, m.breaks ? '#fff3d6' : '#e4eeff', m.breaks ? 1.7 : 0.8, 0.28); } return true;
   }
   function doDodge(f, x, z) { if (f.stun > 0 || f.dodge > 0 || f.casting > 0 || (f.atk && f.atk.t < f.atk.at + 0.1 && f.atk.t > f.atk.at * 0.6)) return false; const d = api.dir(f).clone(); p1.set(x, 0, z); if (p1.lengthSq() < 0.05) p1.copy(d).negate(); p1.normalize(); f.atk = null; f.blocking = false; f.goal = null; f.c.play('dodge', { rate: 1.3 }); f.push.copy(p1).multiplyScalar(8.6); f.dodge = 0.44; f.inv = 0.36; fx.dust(f.c.st.pos, 4); fx.sound.play('whoosh'); return true; }
   function wound(def, att, n, o = {}) {
@@ -42,21 +42,21 @@ export function buildPlay(F, fx, S, api) {
   function spell(f) {
     if (busy(f) || f.meter < 35) return false; f.meter -= 35; f.blocking = false; f.goal = null; const rate = f === me ? 1.6 : 1.15 * L().rate, lead = 1.05 / rate; f.casting = lead + 0.5; f.c.play('cast', { rate }); fx.sound.play('charge'); const id = f.castId = (f.castId || 0) + 1, ok = () => f.casting > 0 && f.castId === id && P.phase === 'fight';
     if (f === me) for (let i = 0; i < 4; i++) after(lead + i * 0.09, () => { if (!ok()) return; f.c.staff.glowAt(p1); fx.sound.play('chime'); const to = foe.c.chest(V()).add(V(rnd(-0.15, 0.15), rnd(-0.1, 0.15), rnd(-0.15, 0.15))); fx.orb(p1, to, me.colour, 0.36, p => { fx.flash(p, me.colour, 0.9); fx.burst(p, me.colour, 18, 3.5); if (P.phase !== 'fight' || foe.inv > 0 || foe.c.chest(p2).distanceTo(p) > 0.95) return; foe.blocking ? (fx.shield(foe.c.chest(V()), foe.c.st.yaw, foe.colour), foe.hp = Math.max(1, foe.hp - 1), api.hp()) : wound(foe, me, 5, { push: 2.2, stun: 0.3 }); }, rnd(0.05, 0.5)); });
-    else for (let i = 0; i < 3; i++) after(lead - 0.62 + i * 0.3, () => { if (!ok()) return; const g = ground(me); fx.ring(g, '#ff6a8a', 1.05); fx.flash(g, '#a77bff', 0.7, 0.5); after(0.5, () => { if (P.phase !== 'fight') return; f.c.staff.glowAt(p1); fx.bolt(V(g.x, 9, g.z), g, '#c9a8ff', 0.32, 0.1); fx.bolt(p1, V(g.x, 3, g.z), '#b58cff', 0.25, 0.04); fx.flash(g, '#d9c4ff', 1.9); fx.burst(g, '#b58cff', 30, 5); fx.scorch(g, '#9a5cff'); fx.sound.play('zap'); api.shake(0.07); if (Math.hypot(me.c.st.pos.x - g.x, me.c.st.pos.z - g.z) < 0.8 && me.inv <= 0) { if (me.blocking) { me.hp = Math.max(1, me.hp - 2); fx.shield(me.c.chest(V()), me.c.st.yaw, me.colour); api.hp(); } else wound(me, foe, 9 * L().dmg, { push: 2.5 }); } }); });
+    else for (let i = 0; i < 3; i++) after(lead - 0.62 + i * 0.3, () => { if (!ok()) return; const g = ground(me); fx.ring(g, '#fff3d6', 1.05); fx.flash(g, '#9cc2ff', 0.7, 0.5); after(0.5, () => { if (P.phase !== 'fight') return; f.c.staff.glowAt(p1); fx.bolt(V(g.x, 9, g.z), g, '#cfe0ff', 0.32, 0.1); fx.bolt(p1, V(g.x, 3, g.z), '#b4d0ff', 0.25, 0.04); fx.flash(g, '#e4eeff', 1.9); fx.burst(g, '#b4d0ff', 30, 5); fx.scorch(g, '#7fa4e6'); fx.sound.play('zap'); api.shake(0.07); if (Math.hypot(me.c.st.pos.x - g.x, me.c.st.pos.z - g.z) < 0.8 && me.inv <= 0) { if (me.blocking) { me.hp = Math.max(1, me.hp - 2); fx.shield(me.c.chest(V()), me.c.st.yaw, me.colour); api.hp(); } else wound(me, foe, 9 * L().dmg, { push: 2.5 }); } }); });
     return true;
   }
   function* clash(starter) {
     P.phase = 'clash'; mash = 0; starter.meter = 0; for (const f of F) { f.stun = f.dodge = f.casting = 0; f.atk = null; f.blocking = false; f.goal = null; f.c.play('leap'); f.push.copy(api.dir(f)).multiplyScalar(-Math.max(0, 6.2 - dist()) * 2.6); } api.say('Tap attack to push!'); yield 0.95; me.c.play('beam'); foe.c.play('beam'); fx.sound.play('charge'); yield 0.6; fx.sound.play('boom'); let t = 0, k = 0.5; mash = 0;
-    while (t < 5 && k > 0.12 && k < 0.88) { t += dtNow; k += mash * 0.03 - L().push * dtNow * (1 + t * 0.12); mash = 0; for (const f of F) f.c.st.ct = Math.min(f.c.st.ct, 1.6); me.c.tip(p1); foe.c.tip(p2); const m = V().lerpVectors(p1, p2, clamp(k, 0.05, 0.95)), w = 0.14 + 0.03 * Math.sin(t * 40); api.beams[0].set(p1, m, Math.min(1, t * 5), clock, w); api.beams[1].set(p2, m, Math.min(1, t * 5), clock, w); fx.burst(m, Math.random() < 0.5 ? '#59ffe0' : '#a77bff', 3, 4.5, { size: 0.07 }); if (Math.random() < 0.25) fx.flash(m, Math.random() < 0.5 ? '#8ffff0' : '#c4a4ff', 1.5, 0.14); api.shake(0.04); P.k = k; S.mid = m; yield 0; }
+    while (t < 5 && k > 0.12 && k < 0.88) { t += dtNow; k += mash * 0.03 - L().push * dtNow * (1 + t * 0.12); mash = 0; for (const f of F) f.c.st.ct = Math.min(f.c.st.ct, 1.6); me.c.tip(p1); foe.c.tip(p2); const m = V().lerpVectors(p1, p2, clamp(k, 0.05, 0.95)), w = 0.14 + 0.03 * Math.sin(t * 40); api.beams[0].set(p1, m, Math.min(1, t * 5), clock, w); api.beams[1].set(p2, m, Math.min(1, t * 5), clock, w); fx.burst(m, Math.random() < 0.5 ? '#ffe3b4' : '#9cc2ff', 3, 4.5, { size: 0.07 }); if (Math.random() < 0.25) fx.flash(m, Math.random() < 0.5 ? '#fff4dc' : '#d4e4ff', 1.5, 0.14); api.shake(0.04); P.k = k; S.mid = m; yield 0; }
     api.beams.forEach(b => b.off()); api.say(''); const w = k > 0.5 ? me : foe, m = S.mid; P.phase = 'fight'; fx.flash(m, '#ffffff', 4.6, 0.4); fx.ring(m.clone().setY(0.04), w.colour, 6); fx.burst(m, w.colour, 110, 8); fx.dust(m, 14, 2); fx.sound.play('boom'); api.shake(0.22); api.pulse(); w.c.stop(); wound(w.foe, w, 18, { push: 7, stun: 1.1 }); api.slow(0.18, 0.28); yield 0.4;
   }
   function finish(w) {
     const l = w.foe; P.phase = 'over'; P.wins[w === me ? 0 : 1]++; for (const f of F) { f.goal = null; f.blocking = false; } api.slow(0.25, 0.6); api.beams.forEach(b => b.off()); api.hp();
-    seq = (function* () { yield 0.55; l.combat = w.combat = 0; l.c.play('kneel'); yield 0.8; w.c.play('victory'); fx.sound.play('chime'); api.pulse(); const end = Math.max(...P.wins) >= 2; api.say(end ? (w === me ? 'You win the match' : 'Ilva wins the match') : w === me ? 'You take the round' : 'Ilva takes the round'); yield 3; api.say(''); if (end) { P.phase = 'end'; api.end(w === me, P); } else { reset(false); yield* intro(); } })(); wait = 0;
+    seq = (function* () { yield 0.55; l.combat = w.combat = 0; l.c.play('kneel'); yield 0.8; w.c.play('victory'); fx.sound.play('chime'); api.pulse(); const end = Math.max(...P.wins) >= 2; api.say(end ? (w === me ? 'You win the match' : 'Sayo wins the match') : w === me ? 'You take the round' : 'Sayo takes the round'); yield 3; api.say(''); if (end) { P.phase = 'end'; api.end(w === me, P); } else { reset(false); yield* intro(); } })(); wait = 0;
   }
   function* intro() { P.phase = 'intro'; api.say(P.wins[0] + P.wins[1] === 0 ? 'First to two rounds' : `Round ${P.wins[0] + P.wins[1] + 1}`); yield 1.2; api.say('Fight'); P.phase = 'fight'; yield 0.7; api.say(''); }
 
-  // ---------- Ilva's decisions ----------
+  // ---------- Sayo's decisions ----------
   function think(dt) {
     const q = L(), d = dist(), D = api.dir(foe).clone(), side = V(D.z, 0, -D.x); ai.sideT -= dt; if (ai.sideT < 0) { ai.side = pick([-1, 1, 1, -1, 0]); ai.sideT = rnd(0.7, 1.7); }
     // read the player's swing once, and answer near the moment it lands
@@ -88,7 +88,7 @@ export function buildPlay(F, fx, S, api) {
       if (f.blocking && f.held <= 0) { if (!f.c.st.clip || f.c.st.name !== 'block') f.c.play('block'); f.c.st.ct = Math.min(f.c.st.ct, 0.26); }
     }
   }
-  // over-the-shoulder camera, always keeping Ilva in view
+  // over-the-shoulder camera, always keeping Sayo in view
   const cam = { yaw: null, p: V(), l: V() };
   function shot(camera, dt) {
     const a = me.c.st.pos, b = foe.c.st.pos, d = Math.max(0.8, dist()), yaw = Math.atan2(b.x - a.x, b.z - a.z), turn = q => ((q + Math.PI) % 6.28318 + 6.28318) % 6.28318 - Math.PI, narrow = Math.max(1, 1.15 / camera.aspect); if (cam.yaw === null) { cam.yaw = yaw; cam.p.copy(a); } cam.yaw += turn(yaw - cam.yaw) * (1 - Math.exp(-dt * 5)); cam.p.lerp(a, 1 - Math.exp(-dt * 9));

@@ -1,16 +1,16 @@
-// The cast of Highmere: original characters, sculpted, rigged and animated entirely in code.
+// Iori and Sayo: original characters, sculpted, rigged and animated entirely in code.
 import * as THREE from 'three';
 import { clamp, lerp, smooth, rng, noise3, fbm3, smin, smax, ellipsoid, capsule, roundBox, meshSDF, sheet, table, lock, merge, canvasTexture, normalMap, tileNoise, windy, windyDepth } from './sculpt.js';
 
 const { sin, cos, PI, abs, hypot, max, min, exp } = Math, V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 export const CAST = {
-  toren: { id: 'toren', seed: 0, ivory: '#dcd1bd', coral: '#d8503f', ink: '#23263f', brass: 0xc99545, trim: '#c08a3a', trim2: '#e2b566', flame: 0x59ffe0, trousers: 0x4a4038, leather: 0x35211c, boots: 0x4a2c22, lining: 0x9c3730, sheen: 0xffe6c8, stain: '110,80,60',
-    skin: [0.88, 0.6, 0.44], jaw: 0.044, hair: 'swept', hairInk: [0.055, 0.2, 0.235], streak: [0.86, 0.2, 0.12], hairSheen: 0x3f9aa0, brow: ['#1d4650', '#0c2027'], iris: ['#ffc46b', '#c96f8d', '#6b3f9c', '#2c1a52', '#170d2e'], weapon: 'lantern', guard: -1, hem: () => 0.45, scarf: true },
-  ilva: { id: 'ilva', seed: 4.2, ivory: '#4a3a66', coral: '#d2ab58', ink: '#a79fc0', brass: 0xd8dce8, trim: '#e6cf94', trim2: '#fff0c4', flame: 0xa77bff, trousers: 0x2a2233, leather: 0x1f1a28, boots: 0x2a2233, lining: 0x6a3fc0, sheen: 0xb9a0ff, stain: '20,10,40',
-    skin: [0.9, 0.68, 0.56], jaw: 0.038, hair: 'long', hairInk: [0.6, 0.55, 0.7], streak: [0.34, 0.16, 0.72], hairSheen: 0xe8dcff, brow: ['#8a7fa6', '#544a70'], iris: ['#fff3b0', '#f2b84a', '#b8741f', '#5c3210', '#2a1507'], weapon: 'fork', guard: 1, hem: u => 0.45 + 0.34 * Math.pow(Math.abs(u - 0.5) * 2, 2.2) + 0.2 * Math.exp(-(((u - 0.5) / 0.035) ** 2)) + 0.1 * (u - 0.5), scarf: false }
+  iori: { id: 'iori', seed: 0, ivory: '#2d3038', coral: '#b9b2a0', ink: '#565c6c', brass: 0xa9adb6, trim: '#767b88', trim2: '#a8adb8', flame: 0xffdca8, trousers: 0x24262d, leather: 0x211e20, boots: 0x1e1c1f, lining: 0x55618a, sheen: 0x8e98b8, stain: '8,10,18', guardC: 0x3c404a,
+    skin: [0.9, 0.66, 0.52], jaw: 0.041, hair: 'short', hairInk: [0.02, 0.021, 0.028], streak: [0.032, 0.036, 0.052], hairSheen: 0x5a6890, brow: ['#23252e', '#0e0f14'], iris: ['#c3ccd6', '#8792a6', '#56627c', '#2b3448', '#11151f'], weapon: 'shears', guard: -1, hem: () => 0.36, scarf: false },
+  sayo: { id: 'sayo', seed: 4.2, ivory: '#dfe2e8', coral: '#2b3c66', ink: '#1e2740', brass: 0xd8dce8, trim: '#3c5288', trim2: '#a9b8dc', flame: 0x9cc2ff, trousers: 0x1f2638, leather: 0x1a1e2a, boots: 0x181c28, lining: 0x34487c, sheen: 0xd4def4, stain: '40,50,80', guardC: 0xb4bccc,
+    skin: [0.93, 0.72, 0.6], jaw: 0.038, hair: 'long', hairInk: [0.022, 0.025, 0.04], streak: [0.05, 0.075, 0.15], hairSheen: 0x6f8fd0, brow: ['#20263a', '#0d101a'], iris: ['#cfe2ff', '#8fb0e4', '#4f74b4', '#223a6c', '#0e1730'], weapon: 'blade', guard: 1, hem: u => 0.45 + 0.34 * Math.pow(Math.abs(u - 0.5) * 2, 2.2) + 0.2 * Math.exp(-(((u - 0.5) / 0.035) ** 2)) + 0.1 * (u - 0.5), scarf: false }
 };
-let COL = CAST.toren, Q = 1; const inertiaRef = { value: null };
+let COL = CAST.iori, Q = 1; const inertiaRef = { value: null };
 const cache = new Map(), once = (k, f) => { if (!cache.has(k)) cache.set(k, f()); return cache.get(k).clone(); };
 
 // ---------- skeleton ----------
@@ -148,7 +148,7 @@ function buildHair(tex) {
   for (const s of [-1, 1]) { add(76 * s, -9 * s, 30, 128, 0.0135, { lift: 0.07, flick: 0.02, drop: 0.036, sway: 0.3 }); add(86 * s, -4 * s, 26, 116, 0.017, { lift: 0.09, flick: 0.05, drop: 0.02, sway: 0.2 }); }
   for (let i = 0; i < 12; i++) add(i * 30 + r() * 16, 18 + r() * 22, 6, 40 + r() * 34, 0.018, { lift: 0.2 + r() * 0.08, flick: 0.34 + r() * 0.22, sway: 0.2 });
   // wind-blown tail, tied at the nape
-  for (let i = 0; i < 9; i++) {
+  if (COL.hair !== 'short') for (let i = 0; i < 9; i++) {
     const ox = (r() - 0.5) * 0.034, oy = (r() - 0.5) * 0.024, L = 0.3 + r() * 0.12, v = 0.8 + r() * 0.5;
     locks.push(lock(u => [ox + 0.09 * u * u + ox * 2 * u, 0.075 + oy - L * (0.75 * u + 0.12 * u * u), -0.104 - 0.13 * sin(u * 2.1) + 0.02 * sin(u * 7 + i)], 0.017 + r() * 0.006, 0.009, p => [ox * 20, 0.2, -1], { seg: 26, sway: 1.15, tint: (i === 2 || i === 6 ? streak : ink).map(c => c * v) }));
   }
@@ -158,7 +158,7 @@ function buildHair(tex) {
   const m = new THREE.Mesh(merge(locks), mat); m.castShadow = m.receiveShadow = true; m.customDepthMaterial = windyDepth(inertia);
   const c = new THREE.Mesh(cap, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 })); c.receiveShadow = true;
   const tie = new THREE.Mesh(new THREE.TorusGeometry(0.021, 0.0065, 10, 24), new THREE.MeshStandardMaterial({ color: COL.coral, roughness: 0.4, metalness: COL.scarf ? 0 : 0.8 })); COL.hair === 'long' ? tie.position.set(0, 0.236, -0.085) : tie.position.set(0.004, 0.066, -0.115); tie.rotation.x = COL.hair === 'long' ? 0.6 : 1.1;
-  G.add(m, c, tie); return G;
+  G.add(m, c); if (COL.hair !== 'short') G.add(tie); return G;
 }
 
 // ---------- hands ----------
@@ -209,10 +209,9 @@ const bootSDF = (x, y, z) => {
   return smin(min(d, 1), u, 0.004);
 };
 
-function cloakEmblem(g, x, y, s) { // a lantern with six rays, the mark of Highmere
-  g.save(); g.translate(x, y); g.scale(s, s); g.strokeStyle = g.fillStyle = COL.trim; g.lineWidth = 7; g.lineJoin = 'round';
-  g.beginPath(); g.moveTo(-34, -40); g.lineTo(34, -40); g.lineTo(46, 40); g.lineTo(-46, 40); g.closePath(); g.stroke(); g.beginPath(); g.moveTo(-46, -40); g.lineTo(0, -82); g.lineTo(46, -40); g.stroke(); g.beginPath(); g.arc(0, -94, 12, 0, 7); g.stroke();
-  g.beginPath(); g.moveTo(0, -26); g.quadraticCurveTo(26, 6, 0, 28); g.quadraticCurveTo(-26, 6, 0, -26); g.fill(); for (let i = 0; i < 9; i++) { const a = PI * (0.12 + 0.76 * i / 8), L = i % 2 ? 128 : 160; g.beginPath(); g.moveTo(cos(a) * 88, sin(a) * 88 - 4); g.lineTo(cos(a) * L, sin(a) * L - 4); g.stroke(); } g.restore();
+function cloakEmblem(g, x, y, s) { // the cutters' mark: open shears inside an unbroken loop of thread
+  g.save(); g.translate(x, y); g.scale(s, s); g.strokeStyle = g.fillStyle = COL.trim2; g.lineWidth = 7; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.arc(0, 0, 118, 0, 7); g.stroke(); g.lineWidth = 3; g.beginPath(); g.arc(0, 0, 104, 0, 7); g.stroke();
+  for (const k of [-1, 1]) { g.save(); g.scale(k, 1); g.rotate(0.3); g.beginPath(); g.moveTo(-5, 8); g.quadraticCurveTo(-17, -36, 0, -88); g.lineTo(6, 8); g.closePath(); g.fill(); g.lineWidth = 7; g.beginPath(); g.moveTo(0, 6); g.lineTo(0, 40); g.stroke(); g.beginPath(); g.ellipse(4, 60, 14, 20, 0, 0, 7); g.stroke(); g.restore(); } g.beginPath(); g.arc(0, 4, 8, 0, 7); g.fill(); g.restore();
 }
 
 export function heroTextures() {
@@ -226,51 +225,35 @@ export function heroTextures() {
   };
 }
 
-// ---------- staff ----------
-function buildStaff(tex) {
-  const G = new THREE.Group(), brass = new THREE.MeshPhysicalMaterial({ color: COL.brass, metalness: 1, roughness: 0.27, clearcoat: 0.3, normalMap: tex.leather, normalScale: new THREE.Vector2(0.12, 0.12) }), wood = new THREE.MeshPhysicalMaterial({ color: 0x3b2320, roughness: 0.42, clearcoat: 0.5, clearcoatRoughness: 0.3, normalMap: tex.strandsN, normalScale: new THREE.Vector2(0.5, 0.2) });
-  const add = (g, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; G.add(o); return o; };
-  add(new THREE.CylinderGeometry(0.0135, 0.0145, 1.72, 20), wood, 0, 0.9);
-  add(new THREE.LatheGeometry([[0, 0], [0.008, 0.005], [0.02, 0.06], [0.018, 0.1], [0.021, 0.11], [0.0165, 0.13]].map(p => new THREE.Vector2(...p)), 24), brass);
-  for (const y of [0.88, 1.32, 1.68]) add(new THREE.LatheGeometry([[0.015, -0.03], [0.02, -0.024], [0.0175, -0.012], [0.024, 0], [0.0175, 0.012], [0.02, 0.024], [0.015, 0.03]].map(p => new THREE.Vector2(...p)), 24), brass, 0, y);
-  const wrap = new THREE.CatmullRomCurve3(Array.from({ length: 90 }, (_, i) => V(cos(i * 0.9) * 0.0155, 0.93 + i * 0.004, sin(i * 0.9) * 0.0155))); add(new THREE.TubeGeometry(wrap, 420, 0.0032, 6), new THREE.MeshStandardMaterial({ color: COL.coral, roughness: 0.75 }));
-  const crook = [[0, 1.7, 0], [0, 1.85, -0.03], [0, 2.02, -0.05], [0, 2.16, 0.02], [0, 2.18, 0.14], [0, 2.09, 0.21], [0, 2.02, 0.17]].map(p => V(...p)), cv = new THREE.CatmullRomCurve3(crook);
-  add(lock(u => cv.getPoint(u).toArray(), 0.017, 0.017, () => [1, 0, 0], { seg: 70, sides: 14, shape: u => 1 - 0.72 * u }), brass);
-  for (let i = 0; i < 5; i++) { const p = cv.getPoint(0.2 + i * 0.1), q = cv.getTangent(0.2 + i * 0.1), n = V(0, q.z, -q.y).normalize(), L = 0.075 + 0.05 * sin(PI * (i + 0.6) / 5); add(lock(u => [0, p.y + n.y * L * u + 0.03 * u * u, p.z + n.z * L * u], 0.017, 0.0045, () => [1, 0, 0], { seg: 12 }), brass); }
-  // the lantern swings from the crook
-  const L = new THREE.Group(); L.position.set(0, 2.075, 0.145); G.add(L);
-  const la = (g, m, y) => { const o = new THREE.Mesh(g, m); o.position.y = y; o.castShadow = m === brass; L.add(o); return o; };
-  la(new THREE.TorusGeometry(0.015, 0.0028, 8, 24), brass, -0.012);
-  la(new THREE.LatheGeometry([[0, 0.055], [0.01, 0.05], [0.014, 0.036], [0.03, 0.022], [0.062, 0], [0.064, -0.006], [0.04, -0.008]].map(p => new THREE.Vector2(...p)), 6), brass, -0.08);
-  la(new THREE.LatheGeometry([[0.04, 0.012], [0.057, 0.008], [0.06, 0], [0.045, -0.014], [0.02, -0.024], [0.008, -0.045], [0, -0.05]].map(p => new THREE.Vector2(...p)), 6), brass, -0.212);
-  for (let i = 0; i < 6; i++) { const a = i * PI / 3 , o = la(new THREE.CylinderGeometry(0.003, 0.003, 0.125, 8), brass, -0.145); o.position.x = sin(a) * 0.052; o.position.z = cos(a) * 0.052; }
-  la(new THREE.CylinderGeometry(0.047, 0.047, 0.12, 6, 1, true), new THREE.MeshPhysicalMaterial({ color: 0xc8fff4, transparent: true, opacity: 0.2, roughness: 0.05, side: THREE.DoubleSide, depthWrite: false }), -0.145);
-  const flame = la(new THREE.LatheGeometry(Array.from({ length: 17 }, (_, i) => { const t = i / 16; return new THREE.Vector2(0.023 * sin(PI * Math.pow(t, 0.62)) * (1 - t * 0.35), t * 0.092 - 0.046); }), 18), new THREE.MeshBasicMaterial({ color: new THREE.Color(COL.flame).multiplyScalar(3.2) }), -0.15);
-  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ color: COL.flame, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.5, map: canvasTexture(128, 128, g => { const a = g.createRadialGradient(64, 64, 0, 64, 64, 64); a.addColorStop(0, 'rgba(255,255,255,.9)'); a.addColorStop(0.25, 'rgba(255,255,255,.28)'); a.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = a; g.fillRect(0, 0, 128, 128); }) })); halo.scale.setScalar(0.55); halo.position.y = -0.145; L.add(halo);
-  const light = new THREE.PointLight(COL.flame, 1.4, 9, 1.8); light.position.y = -0.145; L.add(light);
-  const w0 = V(0, 0, 0), hq = new THREE.Quaternion();
-  return { G, L, flame, halo, light, tipY: 2.02, glowAt: o => flame.getWorldPosition(o), update(t, dt, st, D, glow) {
-    st.glow += (glow - st.glow) * min(1, dt * 8); w0.set(0.05 * sin(t * 1.7), -1, 0.05 * sin(t * 1.3)).addScaledVector(D, min(2.4, st.tipV * 0.14)).normalize(); st.hang.lerp(w0, min(1, dt * 9)).normalize(); L.quaternion.copy(hq.setFromUnitVectors(V(0, -1, 0), st.hang)).premultiply(G.quaternion.clone().invert());
-    const fl = 1 + 0.1 * sin(t * 17) + 0.07 * sin(t * 29.3), g = st.glow; flame.scale.set(1 + 0.05 * sin(t * 13), fl * (1 + 0.35 * g), 1); light.intensity = (1 + 3 * g) * fl; halo.material.opacity = 0.42 + 0.45 * g; halo.scale.setScalar((0.5 + 1.1 * g) * (0.94 + 0.06 * fl)); } };
+// ---------- weapons ----------
+const glowSprite = (c, k) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ color: c, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: k, map: canvasTexture(128, 128, g => { const a = g.createRadialGradient(64, 64, 0, 64, 64, 64); a.addColorStop(0, 'rgba(255,255,255,.9)'); a.addColorStop(0.25, 'rgba(255,255,255,.28)'); a.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = a; g.fillRect(0, 0, 128, 128); }) })); return s; };
+// a flat blade: outline given as [across, along] points, thin through x, lying in the y-z plane
+const bladeGeo = (pts, t = 0.004) => { const s = new THREE.Shape(); s.moveTo(...pts[0]); s.splineThru(pts.slice(1).map(p => new THREE.Vector2(...p))); s.closePath(); return new THREE.ExtrudeGeometry(s, { depth: t, bevelEnabled: true, bevelThickness: t * 0.8, bevelSize: 0.005, bevelSegments: 2, curveSegments: 40 }).translate(0, 0, -t / 2).rotateY(-PI / 2); };
+const wrapped = (y0, y1, R, turns, c) => new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: turns * 8 }, (_, i) => V(cos(i * PI / 4) * R, lerp(y0, y1, i / (turns * 8 - 1)), sin(i * PI / 4) * R))), turns * 24, 0.0034, 6), new THREE.MeshStandardMaterial({ color: c, roughness: 0.8 }));
+
+// Iori's shears: a cutter's working tool grown to the length of a staff. The blades part when power gathers.
+function buildShears(tex) {
+  const G = new THREE.Group(), steel = new THREE.MeshPhysicalMaterial({ color: 0xc4cad4, metalness: 1, roughness: 0.24, clearcoat: 0.5 }), iron = new THREE.MeshPhysicalMaterial({ color: 0x3a3e48, metalness: 0.9, roughness: 0.42, normalMap: tex.leather, normalScale: new THREE.Vector2(0.15, 0.15) }), PV = 1.36, put = (o, p = G) => { o.castShadow = o.receiveShadow = true; p.add(o); return o; }, halves = [];
+  for (const s of [-1, 1]) {
+    put(new THREE.Mesh(new THREE.CylinderGeometry(0.0105, 0.0095, PV - 0.2, 14).translate(0, (PV + 0.2) / 2, s * 0.0095), iron));
+    put(new THREE.Mesh(new THREE.TorusGeometry(0.052, 0.0095, 12, 36).scale(1, 1.55, 1).rotateY(PI / 2).translate(0, 0.125, s * 0.056), iron));
+    const h = new THREE.Group(); h.position.set(s * 0.0045, PV, 0); G.add(h); halves.push(h);
+    put(new THREE.Mesh(bladeGeo([[s * -0.012, -0.07], [s * 0.026, -0.03], [s * 0.05, 0.1], [s * 0.054, 0.3], [s * 0.04, 0.52], [s * 0.014, 0.7], [s * -0.006, 0.79], [s * -0.01, 0.4], [s * -0.012, 0.05]]), steel), h);
+  }
+  put(new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.034, 24).rotateZ(PI / 2).translate(0, PV, 0), new THREE.MeshPhysicalMaterial({ color: COL.brass, metalness: 1, roughness: 0.3 })));
+  put(wrapped(0.72, 1.18, 0.0215, 26, COL.coral));
+  const halo = glowSprite(COL.flame, 0.2); halo.position.y = 1.72; G.add(halo); const light = new THREE.PointLight(COL.flame, 1, 8, 1.8); light.position.y = 1.72; G.add(light); const at = V(0, 1.72, 0);
+  return { G, light, halo, tipY: 2.12, glowAt: o => G.localToWorld(o.copy(at)), update(t, dt, st, D, glow) { st.glow += (glow - st.glow) * min(1, dt * 8); const g = st.glow; halves.forEach((h, i) => { h.rotation.x = (i ? 1 : -1) * (0.035 + 0.26 * g); }); light.intensity = 0.7 + 3.4 * g; halo.material.opacity = 0.1 + 0.6 * g; halo.scale.setScalar(0.3 + 1.1 * g); } };
 }
 
-// Ilva's weapon: a tuning-fork glaive with a live charge between its tines.
-function buildFork(tex) {
-  const G = new THREE.Group(), steel = new THREE.MeshPhysicalMaterial({ color: 0xc9cfe6, metalness: 1, roughness: 0.2, clearcoat: 0.6 }), gold = new THREE.MeshPhysicalMaterial({ color: 0xd2ab58, metalness: 1, roughness: 0.3 }), shaft = new THREE.MeshPhysicalMaterial({ color: 0x1b1626, roughness: 0.35, clearcoat: 0.7, clearcoatRoughness: 0.25, normalMap: tex.strandsN, normalScale: new THREE.Vector2(0.3, 0.1) }), S1 = [], S2 = [];
-  const lathe = (p, y, n = 24) => new THREE.LatheGeometry(p.map(q => new THREE.Vector2(...q)), n).translate(0, y, 0), mesh = (g, m) => { const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; G.add(o); return o; };
-  mesh(new THREE.CylinderGeometry(0.0135, 0.0145, 1.46, 20).translate(0, 0.79, 0), shaft);
-  S1.push(lathe([[0, -0.02], [0.006, 0], [0.02, 0.09], [0.014, 0.12], [0.022, 0.14], [0.0165, 0.17]], 0)); for (const y of [0.58, 1.2, 1.44]) S2.push(lathe([[0.015, -0.035], [0.021, -0.026], [0.017, -0.01], [0.025, 0], [0.017, 0.01], [0.021, 0.026], [0.015, 0.035]], y));
-  S2.push(lathe([[0.015, 0], [0.036, 0.035], [0.04, 0.06], [0.026, 0.085], [0.016, 0.09]], 1.47, 8));
-  for (const s of [-1, 1]) { S1.push(lock(u => { const a = min(1, u * 2.6), y = 1.54 + 0.62 * u; return [0, y, s * 0.066 * Math.sin(a * PI / 2) * (1 - 0.12 * u) + s * 0.02 * Math.pow(u, 6)]; }, 0.0115, 0.02, () => [1, 0, 0], { seg: 46, sides: 12, shape: u => (u < 0.9 ? 1 - 0.18 * u : Math.sqrt(max(0, 1 - ((u - 0.9) / 0.1) ** 2)) * 0.84) })); S1.push(lock(u => [0, 1.72 + 0.34 * u, s * (0.076 + 0.075 * sin(PI * min(1, u * 1.02)) * (1 - 0.3 * u))], 0.006, 0.03, () => [1, 0, 0], { seg: 26, sides: 8, shape: u => Math.pow(sin(PI * clamp(u, 0.01, 0.99)), 0.6) })); }
-  mesh(merge(S1.map(g => (g.index ? g : g))), steel); mesh(merge(S2), gold);
-  const wrap = new THREE.CatmullRomCurve3(Array.from({ length: 70 }, (_, i) => V(cos(i * 0.9) * 0.0155, 0.78 + i * 0.0045, sin(i * 0.9) * 0.0155))); mesh(new THREE.TubeGeometry(wrap, 300, 0.003, 6), new THREE.MeshStandardMaterial({ color: 0x7b57d6, roughness: 0.7 }));
-  const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.03, 0).scale(0.8, 1.7, 0.8), new THREE.MeshBasicMaterial({ color: new THREE.Color(COL.flame).multiplyScalar(2.6) })); core.position.y = 1.8; G.add(core);
-  const arcs = [0, 1, 2].map(() => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9 * 3), 3)); const l = new THREE.Line(g, new THREE.LineBasicMaterial({ color: new THREE.Color(0xd9c4ff).multiplyScalar(2.4), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); l.frustumCulled = false; G.add(l); return l; });
-  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ color: COL.flame, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.5, map: canvasTexture(128, 128, g => { const a = g.createRadialGradient(64, 64, 0, 64, 64, 64); a.addColorStop(0, 'rgba(255,255,255,.9)'); a.addColorStop(0.25, 'rgba(255,255,255,.28)'); a.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = a; g.fillRect(0, 0, 128, 128); }) })); halo.position.y = 1.8; G.add(halo);
-  const light = new THREE.PointLight(COL.flame, 1.2, 8, 1.8); light.position.y = 1.85; G.add(light);
-  return { G, light, halo, tipY: 2.08, glowAt: o => core.getWorldPosition(o), update(t, dt, st, D, glow) {
-    st.glow += (glow - st.glow) * min(1, dt * 8); const g = st.glow, fl = 0.8 + 0.4 * Math.random(); core.rotation.y = t * 2.4; core.position.y = 1.8 + 0.015 * sin(t * 2.2); core.scale.setScalar(1 + 0.5 * g); light.intensity = (1 + 3.4 * g) * fl; halo.material.opacity = 0.35 + 0.5 * g; halo.scale.setScalar(0.42 + g);
-    arcs.forEach((l, k) => { const p = l.geometry.attributes.position, y = 1.68 + 0.42 * ((k * 0.37 + t * 0.9) % 1); l.visible = Math.random() < 0.55 + g; for (let i = 0; i < 9; i++) { const u = i / 8, e = sin(PI * u); p.setXYZ(i, (Math.random() - 0.5) * 0.04 * e, y + (Math.random() - 0.5) * 0.06 * e, lerp(-0.06, 0.06, u)); } p.needsUpdate = true; }); } };
+// Sayo's blade: one long, slightly curved edge on a long wrapped grip.
+function buildBlade(tex) {
+  const G = new THREE.Group(), steel = new THREE.MeshPhysicalMaterial({ color: 0xe2e8f4, metalness: 1, roughness: 0.14, clearcoat: 0.8 }), dark = new THREE.MeshPhysicalMaterial({ color: 0x1c2438, roughness: 0.4, clearcoat: 0.6, normalMap: tex.leather, normalScale: new THREE.Vector2(0.2, 0.2) }), fit = new THREE.MeshPhysicalMaterial({ color: COL.brass, metalness: 1, roughness: 0.26 }), put = o => { o.castShadow = o.receiveShadow = true; G.add(o); return o; }, bend = u => -0.075 * u * u;
+  put(new THREE.Mesh(new THREE.CylinderGeometry(0.0155, 0.0165, 1.1, 18).translate(0, 0.67, 0), dark)); put(wrapped(0.18, 1.19, 0.0165, 44, 0x5a6c96));
+  put(new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.019, 0.05, 18).translate(0, 0.12, 0), fit)); put(new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.011, 32).scale(0.72, 1, 1).translate(0, 1.225, 0), fit)); put(new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.019, 0.045, 18).translate(0, 1.255, 0), fit));
+  const L = 0.92, back = [], edge = []; for (let i = 0; i <= 12; i++) { const u = i / 12, k = u < 0.88 ? 1 : 1 - ((u - 0.88) / 0.12) ** 1.6; back.push([bend(u) - 0.013, 1.26 + L * u * (u > 0.99 ? 0.995 : 1)]); edge.push([bend(u) - 0.013 + 0.034 * max(0.02, k), 1.26 + L * u]); } put(new THREE.Mesh(bladeGeo([...edge, ...back.reverse()], 0.003), steel));
+  const halo = glowSprite(COL.flame, 0.2); halo.position.set(0, 1.85, -0.03); G.add(halo); const light = new THREE.PointLight(COL.flame, 1, 8, 1.8); light.position.y = 1.8; G.add(light); const at = V(0, 1.8, 0);
+  return { G, light, halo, tipY: 2.14, glowAt: o => G.localToWorld(o.copy(at)), update(t, dt, st, D, glow) { st.glow += (glow - st.glow) * min(1, dt * 8); const g = st.glow; light.intensity = 0.6 + 3.6 * g; halo.material.opacity = 0.08 + 0.6 * g; halo.scale.setScalar(0.3 + 1.1 * g); } };
 }
 
 // ---------- assembly ----------
@@ -281,12 +264,12 @@ export async function buildCharacter(cfg, step, modest) {
   root.updateMatrixWorld(true); const skeleton = new THREE.Skeleton(bones);
   const skinned = (g, m, w) => { const o = new THREE.SkinnedMesh(g, m); root.add(o); o.bind(skeleton, new THREE.Matrix4()); o.castShadow = o.receiveShadow = true; o.frustumCulled = false; if (w) o.customDepthMaterial = windyDepth(inertia); return o; };
   const fixed = (g, m, bone) => { const o = new THREE.Mesh(g, m), i = BONES.findIndex(q => q[0] === bone), q = BONES[i]; o.position.set(-q[2], -q[3], -q[4]); o.castShadow = o.receiveShadow = true; b[bone].add(o); return o; };
-  await step(`Sculpting ${cfg.id === 'toren' ? 'Toren' : 'Ilva'}`);
+  await step(`Sculpting ${cfg.id === 'iori' ? 'Iori' : 'Sayo'}`);
   const head = buildHead(tex); head.G.position.set(0, 0.006, 0.008); b.head.add(head.G);
   await step('Tailoring the coat');
   const nv = v => new THREE.Vector2(v, v), leather = new THREE.MeshPhysicalMaterial({ color: COL.leather, roughness: 0.5, normalMap: tex.leather, normalScale: nv(0.55), clearcoat: 0.25, clearcoatRoughness: 0.45 });
   const cloth = (o, w) => { const m = new THREE.MeshPhysicalMaterial({ roughness: 0.86, normalMap: tex.weave, normalScale: nv(0.7), sheen: 0.35, sheenRoughness: 0.6, sheenColor: COL.sheen, side: THREE.DoubleSide, ...o }); return w ? windy(m, inertia) : m; };
-  const tunic = cloth({ color: COL.ink, normalMap: tex.twill, sheenColor: 0x9aa6e8 }), coral = cloth({ color: COL.coral, sheenColor: 0xff9a7a }), coralW = cloth({ color: COL.coral, sheenColor: 0xff9a7a }, true), brass = new THREE.MeshPhysicalMaterial({ color: COL.brass, metalness: 1, roughness: 0.28, clearcoat: 0.3 }), brassW = windy(brass.clone(), inertia);
+  const tunic = cloth({ color: COL.ink, normalMap: tex.twill, sheenColor: 0x9aa6e8 }), coral = cloth({ color: COL.coral, sheenColor: COL.sheen }), coralW = cloth({ color: COL.coral, sheenColor: COL.sheen }, true), brass = new THREE.MeshPhysicalMaterial({ color: COL.brass, metalness: 1, roughness: 0.28, clearcoat: 0.3 }), brassW = windy(brass.clone(), inertia);
   skinned(RING([[0.77, 0.158, 0.125], [0.88, 0.155, 0.118], [0.99, 0.133, 0.1], [1.05, 0.128, 0.096], [1.15, 0.141, 0.104], [1.26, 0.156, 0.109], [1.33, 0.146, 0.097], [1.38, 0.1, 0.075, 0, -0.01], [1.415, 0.066, 0.06, 0, -0.014]], trunk, { fold: (a, y) => 0.007 * fbm3(sin(a) * 3, y * 15, cos(a) * 3, 3) + smooth(0.95, 0.78, y) * 0.007 * sin(a * 12) }), tunic);
   const trousers = cloth({ color: COL.trousers, normalMap: tex.twill }); skinned(merge([leg(11, -1), leg(14, 1)]), trousers);
   const coatMap = canvasTexture(2048, 1400, (g, w, h) => {
@@ -301,14 +284,14 @@ export async function buildCharacter(cfg, step, modest) {
     g.strokeStyle = 'rgba(0,0,0,.14)'; g.lineWidth = 4; for (const x of [0.2, 0.42, 0.58, 0.8]) { g.beginPath(); g.moveTo(w * x, 0); g.bezierCurveTo(w * (x + 0.012), h * 0.3, w * (x - 0.012), h * 0.6, w * x, h - 140); g.stroke(); } g.strokeStyle = 'rgba(120,90,60,.5)'; g.lineWidth = 3; g.setLineDash([12, 8]); for (const x of [0.3, 0.7]) { g.beginPath(); g.moveTo(w * x, 40); g.lineTo(w * x, h - 140); g.stroke(); }
   });
   const coat = off => sheet(130, 80, (u, v) => coatPoint(u, hemY(u, v), off), { extra: (u, v) => coatExtra(hemY(u, v)) });
-  skinned(coat(0), cloth({ map: coatMap, side: THREE.FrontSide }, true), true); skinned(coat(-0.006), cloth({ color: COL.lining, side: THREE.BackSide, sheenColor: 0xff8a6a }, true), true);
+  skinned(coat(0), cloth({ map: coatMap, side: THREE.FrontSide }, true), true); skinned(coat(-0.006), cloth({ color: COL.lining, side: THREE.BackSide, sheenColor: COL.sheen }, true), true);
   const strip = (f, r, n, ex) => { const p = Array.from({ length: n + 1 }, (_, i) => V(...f(i / n))), cu = new THREE.CatmullRomCurve3(p); return sheet(8, n, (() => { let L = -1, P, N, B; return (u, v) => { if (v !== L) { L = v; P = cu.getPoint(v); const t = cu.getTangent(v); N = V(0.3, 0.2, 1).cross(t).normalize(); B = t.clone().cross(N); } const a = -u * 2 * PI; return P.clone().addScaledVector(N, cos(a) * r).addScaledVector(B, sin(a) * r).toArray(); }; })(), { closed: true, extra: (u, v) => ex(v) }); };
   skinned(merge([...[0.0005, 0.9995].map(e => strip(t => coatPoint(e, hemY(e, t), -0.002), 0.0042, 100, v => coatExtra(hemY(e, v)))), strip(t => coatPoint(t, COL.hem(t), -0.002), 0.0042, 200, v => coatExtra(COL.hem(v)))]), brassW, true);
   // collar, scarf and its two tails
   skinned(sheet(64, 12, (u, v) => { const g = lerp(0.55, 0.85, v), a = lerp(g, 2 * PI - g, u), r = lerp(0.094, 0.122, v); return [sin(a) * r, 1.398 + v * 0.05 + 0.012 * cos(a) * -v, -0.018 + cos(a) * r * 0.93]; }, { extra: () => two(2, 3, 0.55) }), cloth({ color: COL.ivory }));
   if (COL.scarf) skinned(sheet(96, 26, (u, v) => { const a = u * 2 * PI, q = v * 2 * PI, f = 0.0045 * sin(q * 4 + a * 2) + 0.004 * fbm3(sin(a) * 3, v * 9, cos(a) * 3, 3), R = 0.071, h = 0.03 + f, d = 0.02 + f; return [sin(a) * (R + cos(q) * d), 1.427 + sin(q) * h - 0.022 * max(0, cos(a)) + 0.004 * sin(a * 3), -0.01 + cos(a) * (R * 0.98 + cos(q) * d)]; }, { closed: true, extra: () => two(2, 3, 0.6) }), coral);
   const tail = (x, L, ph) => sheet(14, 60, (u, v) => { const w = lerp(0.032, 0.066, v) * (1 - 0.35 * smooth(0.94, 1, v) * abs(u - 0.5) * 2), s = (u - 0.5) * 2; return [x + s * w + 0.07 * v * v * (x > 0 ? 1 : 0.4) + 0.02 * sin(v * 5 + ph), 1.42 - L * (0.52 * v + 0.2 * v * v), -0.1 - L * 0.62 * sin(v * 1.35) + 0.014 * sin(s * 5 + v * 9 + ph) + 0.022 * sin(v * 9 + ph)]; }, { uvScale: [0.3, 2], extra: (u, v) => ({ ...two(2, 2, 0), sway: 2.1 * v * v }) });
-  skinned(merge([tail(0.075, 0.66, 0), tail(0.03, 0.5, 2)]), coralW, true);
+  if (COL.scarf) skinned(merge([tail(0.075, 0.66, 0), tail(0.03, 0.5, 2)]), coralW, true);
   const knot = fixed(new THREE.SphereGeometry(0.03, 20, 14), coral, 'chest'); knot.geometry.scale(1.35, 0.85, 0.7).translate(0.004, 1.418, -0.098);
   // sleeves with cuffs
   const sleeveM = cloth({ color: COL.ivory, normalScale: nv(0.7) });
@@ -339,10 +322,10 @@ export async function buildCharacter(cfg, step, modest) {
   const bag = fixed(once('bag', () => meshSDF((x, y, z) => min(roundBox(x, y, z, 0.2, 0.89, 0.045, 0.028, 0.056, 0.05, 0.016), roundBox(x, y, z, 0.206, 0.916, 0.045, 0.029, 0.035, 0.054, 0.014)), [0.15, 0.81, -0.03], [0.26, 0.97, 0.12], 0.0055)), leather, 'hips');
   fixed(new THREE.SphereGeometry(0.009, 14, 10).translate(0.237, 0.888, 0.045), brass, 'hips'); bag.name = 'satchel';
   const plate = (k) => sheet(40, 14, (u, v) => { const a = lerp(-1.5, 1.5, u), f = lerp(0.15, 1.28, v), r = 0.083 + k * 0.007, c = cos(a) * sin(f), d = sin(a) * sin(f); return [COL.guard * (0.146 + k * 0.018 + c * r * 1.02), 1.352 - k * 0.028 + cos(f) * r * 0.92, -0.008 + d * r * 1.02]; });
-  const guard = brass.clone(); if (!COL.scarf) { guard.color.set(0x8f86b4); guard.roughness = 0.2; } guard.side = THREE.DoubleSide; guard.normalMap = tex.leather; guard.normalScale = nv(0.14);
+  const guard = brass.clone(); if (!COL.scarf) { guard.color.set(COL.guardC); guard.roughness = COL.id === 'iori' ? 0.55 : 0.2; } guard.side = THREE.DoubleSide; guard.normalMap = tex.leather; guard.normalScale = nv(0.14);
   fixed(merge([0, 1, 2].map(plate)), guard, 'chest');
   fixed(merge([[0.075, 1.35, 0.1], [0.082, 1.19, 0.116], [0.082, 1.12, 0.113], [-0.082, 1.19, 0.116], [-0.082, 1.12, 0.113]].map(p => new THREE.SphereGeometry(p[1] > 1.3 ? 0.016 : 0.0085, 18, 12).scale(1, 1, 0.55).translate(...p))), brass, 'chest');
-  const staff = COL.weapon === 'fork' ? buildFork(tex) : buildStaff(tex); root.add(staff.G);
+  const staff = COL.weapon === 'blade' ? buildBlade(tex) : buildShears(tex); root.add(staff.G);
 
   bake(root, bones, skeleton);
 

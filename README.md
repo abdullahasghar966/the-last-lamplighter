@@ -1,15 +1,17 @@
-# The Last Lamplighter
+# UNKEPT
 
-An original open-world fantasy adventure that runs in the browser. You are Toren Vale, the last lamplighter. Roam a living valley, fight the Gloam, help the townsfolk and relight three lost beacons.
+An original anime-style action adventure that runs in the browser. A promise is a red thread, and a broken one becomes a monster. You are Iori Hasami, and you cut the promises that nobody can keep.
+
+**Early build.** One short evening in Lowhem is playable, plus free roaming and practice duels. The chapters are being added one at a time.
 
 **Play it:** https://the-last-lamplighter-snowy.vercel.app
 
-![Toren Vale looking down on the town of Lanternrest](vale/art/wide.webp)
+![Iori looking down on the town of Lowhem](vale/art/wide.webp)
 
 ## What's inside
 
-- **`vale/`**: the open world, with a five-chapter story, eight side quests, combat, gliding, and physics for cloth, hair and objects.
-- **`highmere/`**: Duel at Highmere, a one-on-one fight between Toren and his rival, Ilva Corrin.
+- **`vale/`**: the main game, with the story, combat, gliding, and physics for cloth, hair and objects.
+- **`highmere/`**: the practice duel, a one-on-one fight between Iori and Sayo Kurogane.
 
 The characters, world, story, music and sound are original. Shapes, textures and audio are made in code; there are no imported models.
 
@@ -30,12 +32,12 @@ Then open http://localhost:8767. A reasonably good graphics chip helps.
 | Key | Action |
 |---|---|
 | W A S D, mouse | Move, look |
-| Shift | Run, then surf on light |
+| Shift | Run, then sprint |
 | Space | Jump, hold to glide |
 | Click or J, right click or K | Attack, slam |
-| Q, C, E | Dodge, block, light spell |
+| Q, C, E | Dodge, block, throw the cord |
 | F | Talk or use |
-| M | Map, journal and graphics settings |
+| M | Map and graphics settings |
 
 ## Going live
 

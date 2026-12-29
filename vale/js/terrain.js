@@ -1,9 +1,10 @@
-// The Vale of Aurel: height field, roads, ground shading, water.
+// The drowned valley of Tsuzuri: height field, roads, ground shading, and the Slack.
 import * as THREE from 'three';
 import { clamp, lerp, smooth, noise3, fbm3, rng, canvasTexture, normalMap, tileNoise } from './sculpt.js';
 import { ENV, FOG } from './sky.js';
 const { sin, cos, abs, hypot, max, min } = Math;
 export const HALF = 600, CELL = 2, N = 601;
+export const SLACK = { value: 7.6 }; // height of the Slack's surface. Shared by the shaders, movement and the map: change it with land.slack(y)
 export const POI = { town: [0, 120], overlook: [-92, 214], forest: [-290, -70], lake: [250, 50], lakeBeacon: [141, 2], tower: [-235, 300], farm: [130, -150], spire: [10, -425], hamlet: [285, 262], bridge: [178, 233] };
 export const ROADS = [[[0, 120], [50, 84], [96, 40], [141, 2]], [[0, 120], [-70, 88], [-150, 40], [-215, -20], [-290, -70]], [[0, 120], [-62, 178], [-120, 236], [-180, 276], [-235, 300]], [[0, 120], [22, 40], [60, -40], [104, -98], [130, -150]], [[130, -150], [84, -214], [118, -282], [52, -322], [6, -362], [10, -425]], [[0, 120], [84, 188], [140, 226], [178, 233], [232, 246], [285, 262]]];
 const RIVER = [[230, 120], [186, 176], [177, 233], [190, 340], [226, 480]];
@@ -55,14 +56,14 @@ export function buildTerrain(scene) {
   const cT = new THREE.DataTexture(CTRL, N, N, THREE.RGBAFormat); cT.magFilter = cT.minFilter = THREE.LinearFilter; cT.needsUpdate = true;
   const mat = new THREE.MeshLambertMaterial({ map: grass, normalMap: nrm, normalScale: new THREE.Vector2(0.75, 0.75) });
   mat.onBeforeCompile = s => {
-    Object.assign(s.uniforms, { tD: { value: dirt }, tR: { value: rock }, tC: { value: cT } });
+    Object.assign(s.uniforms, { level: SLACK, tD: { value: dirt }, tR: { value: rock }, tC: { value: cT } });
     s.vertexShader = 'varying vec3 vW;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vW=(modelMatrix*vec4(position,1.)).xyz;');
-    s.fragmentShader = 'varying vec3 vW;uniform sampler2D tD,tR,tC;\n' + s.fragmentShader.replace('#include <map_fragment>', `
+    s.fragmentShader = 'varying vec3 vW;uniform float level;uniform sampler2D tD,tR,tC;\n' + s.fragmentShader.replace('#include <map_fragment>', `
       vec4 ct=texture2D(tC,(vW.xz+${HALF}.)/${CELL}./${N}.+.5/${N}.); vec2 q=vW.xz; float mac=texture2D(map,q*.0061).g,mid=texture2D(map,q*.047+.3).g;
       vec3 gA=mix(texture2D(map,q*.23,3.5).rgb,texture2D(map,q*.23).rgb,.62),gB=texture2D(map,q.yx*.61+.37).rgb;vec3 gr=mix(gA,gB,smoothstep(34.,4.,length(vViewPosition))*.6)*(.7+3.1*mid)*(.72+2.4*mac); gr*=1.12;gr=mix(gr,gr*vec3(1.28,1.07,.72),smoothstep(.055,.1,mac)*.55); gr=mix(gr,gr*vec3(.62,.72,.55),ct.b*.65);
       vec3 di=mix(texture2D(tD,q*.19).rgb,texture2D(tD,q.yx*.071+.2).rgb,.38)*(.9+2.2*mid),roA=texture2D(tR,q*.07).rgb,roB=mix(texture2D(tR,vec2(q.x+q.y,vW.y*1.7)*.055,1.5).rgb,texture2D(tR,vec2(q.x+q.y,vW.y*1.7)*.013).rgb,smoothstep(40.,260.,length(vViewPosition))*.75); vec3 ro=mix(roA,roB,.65)*(.82+2.2*mid);
       float hb=texture2D(tD,q*.31).g; float rk=smoothstep(.25,.7,ct.g+(hb-.3)*.5),rd=smoothstep(.3,.62,ct.r+(hb-.28)*.7);
-      vec3 c=mix(gr,ro,rk);c=mix(c,di,rd*(1.-rk*.6)); c=mix(vec3(.62,.53,.37)*(.7+.9*hb),c,smoothstep(.5,2.6,vW.y+hb*1.6)); c=mix(c*.42,c,smoothstep(-.7,.5,vW.y));
+      vec3 c=mix(gr,ro,rk);c=mix(c,di,rd*(1.-rk*.6)); float up=vW.y-level; c=mix(vec3(.4,.4,.41)*(.6+.8*hb),c,smoothstep(.1,1.1,up+hb*.7)); c=mix(c*.4,c,smoothstep(-.7,.3,up));
       float sn=smoothstep(88.,122.,vW.y+hb*26.)*(1.-smoothstep(.45,.8,ct.g)); c=mix(c,vec3(.86,.9,.97),sn); float nr=smoothstep(26.,3.,length(vViewPosition));float dA=texture2D(normalMap,q*.83).x+texture2D(normalMap,q*2.1+.4).y-1.;c*=1.+nr*dA*.6;diffuseColor.rgb=c*mix(.34,1.,ct.a);`)
       .replace('#include <normal_fragment_maps>', `vec3 dn=texture2D(normalMap,vW.xz*.16).xyz*2.-1.;vec3 dn2=texture2D(normalMap,vW.xz*.023).xyz*2.-1.; vec3 wn=vec3((dn.x*normalScale.x+dn2.x*.55)*(.55+.9*rk),0.,-(dn.y*normalScale.y+dn2.y*.55)*(.55+.9*rk)); vec3 d3=texture2D(normalMap,vW.xz*.8).xyz*2.-1.;wn+=vec3(d3.x,0.,-d3.y)*.5*smoothstep(26.,3.,length(vViewPosition));normal=normalize(normal+(viewMatrix*vec4(wn,0.)).xyz*.55);`);
   };
@@ -77,13 +78,13 @@ export function buildTerrain(scene) {
   const wm = new THREE.ShaderMaterial({ transparent: true, uniforms: { ...ENV, hT: { value: hT }, nT: { value: nrm } }, vertexShader: 'varying vec3 w;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}',
     fragmentShader: `varying vec3 w;uniform highp sampler2D hT;uniform sampler2D nT;uniform samplerCube sky;uniform float uTime;${FOG}
     float hh(vec2 p){vec2 u=clamp((p+${HALF}.)/${CELL}.,vec2(0.),vec2(${N - 2}.));ivec2 i=ivec2(u);vec2 f=u-vec2(i);return mix(mix(texelFetch(hT,i,0).r,texelFetch(hT,i+ivec2(1,0),0).r,f.x),mix(texelFetch(hT,i+ivec2(0,1),0).r,texelFetch(hT,i+ivec2(1,1),0).r,f.x),f.y);}
-    void main(){vec3 v=normalize(w-cameraPosition);float D=length(w-cameraPosition),dp=abs(w.x)>598.||abs(w.z)>598.?20.:max(0.,-hh(w.xz)); vec2 q=w.xz; vec2 n1=texture2D(nT,q*.045+uTime*vec2(.012,.008)).xy-.5,n2=texture2D(nT,q*.13-uTime*vec2(.017,-.021)).xy-.5,n3=texture2D(nT,q*.011+uTime*.003).xy-.5;
-      float fl=1./(1.+D*.012);vec3 n=normalize(vec3((n1+n2*.7+n3*.6)*.5*fl,1.).xzy);float fr=.03+.97*pow(1.-max(dot(-v,n),0.),5.); vec3 r=reflect(v,n);r.y=abs(r.y);vec3 rc=textureCube(sky,vec3(-r.x,r.yz)).rgb;
-      vec3 deep=vec3(.012,.085,.12),shal=vec3(.07,.32,.31);vec3 c=mix(shal,deep,1.-exp(-dp*.38))*(skyCol*.9+sunCol*max(sunDir.y,0.)*.22); c=mix(c,rc,fr); float sp=pow(max(dot(r,sunDir),0.),420.);c+=sunCol*sp*3.5;
-      float fm=smoothstep(.62,.0,dp)*smoothstep(.36,.62,texture2D(nT,q*.2+uTime*.02).r+.32*sin(uTime*1.1-dp*8.)+.12);c=mix(c,(sunCol*.3+skyCol)*.8,fm*.75); gl_FragColor=vec4(haze(c,w),clamp(dp*1.5+fm*.6+fr*.4,0.,.97));
+    void main(){vec3 v=normalize(w-cameraPosition);float D=length(w-cameraPosition),dp=abs(w.x)>598.||abs(w.z)>598.?20.:max(0.,w.y-hh(w.xz)); vec2 q=w.xz; vec2 n1=texture2D(nT,q*.045+uTime*vec2(.0014,.001)).xy-.5,n2=texture2D(nT,q*.13-uTime*vec2(.002,-.0024)).xy-.5,n3=texture2D(nT,q*.011+uTime*.0005).xy-.5;
+      float fl=1./(1.+D*.012);vec3 n=normalize(vec3((n1+n2*.4+n3*.6)*.16*fl,1.).xzy);float fr=.03+.97*pow(1.-max(dot(-v,n),0.),5.); vec3 r=reflect(v,n);r.y=abs(r.y);vec3 rc=textureCube(sky,vec3(-r.x,r.yz)).rgb;rc=mix(vec3(dot(rc,vec3(.3,.5,.2))),rc,.22)*.86;
+      vec3 deep=vec3(.13,.134,.145),shal=vec3(.27,.275,.285);vec3 c=mix(shal,deep,1.-exp(-dp*.38))*(skyCol*.9+sunCol*max(sunDir.y,0.)*.22); c=mix(c,rc,fr); float sp=pow(max(dot(r,sunDir),0.),260.);c+=sunCol*sp*.8;
+      float fm=smoothstep(.4,.0,dp)*.5;c=mix(c,(sunCol*.2+skyCol)*.62,fm); gl_FragColor=vec4(haze(c,w),clamp(dp*1.5+fm*.6+fr*.4,0.,.97));
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }` });
-  const wg = new THREE.PlaneGeometry(4200, 4200).rotateX(-Math.PI / 2), wtr = new THREE.Mesh(wg, wm); wtr.renderOrder = 1; scene.add(wtr);
-  return { hT, cT, grass, nrm, bake(on) { for (const c of chunks) c.ms.forEach((m, k) => { m.visible = on ? k === 1 : k === c.l; }); }, update(p, far = 1) { for (const c of chunks) { const d = max(abs(p.x - c.x), abs(p.z - c.z)) - W / 2, l = d < 62 * far ? 0 : d < 200 * far ? 1 : 2; if (l !== c.l) { c.ms[c.l].visible = false; c.ms[l].visible = true; c.l = l; } } } };
+  const wg = new THREE.PlaneGeometry(4200, 4200).rotateX(-Math.PI / 2), wtr = new THREE.Mesh(wg, wm); wtr.renderOrder = 1; wtr.position.y = SLACK.value; scene.add(wtr);
+  return { hT, cT, grass, nrm, slack(y) { SLACK.value = wtr.position.y = y; }, bake(on) { for (const c of chunks) c.ms.forEach((m, k) => { m.visible = on ? k === 1 : k === c.l; }); }, update(p, far = 1) { for (const c of chunks) { const d = max(abs(p.x - c.x), abs(p.z - c.z)) - W / 2, l = d < 62 * far ? 0 : d < 200 * far ? 1 : 2; if (l !== c.l) { c.ms[c.l].visible = false; c.ms[l].visible = true; c.l = l; } } } };
 }

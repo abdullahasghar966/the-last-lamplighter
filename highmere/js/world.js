@@ -1,11 +1,11 @@
-// Highmere: a lamplit terrace on a floating island above the clouds.
+// The practice ground: a lamplit terrace on a floating island above the clouds.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { clamp, lerp, smooth, rng, noise3, fbm3, sheet, lock, merge, canvasTexture, normalMap, tileNoise, windy, windyDepth, wind } from './sculpt.js';
 
 const { sin, cos, PI, abs, hypot, max, min } = Math;
 export const MOODS = {
-  dusk: { sun: [-0.62, 0.2, -0.62], sunCol: '#ffb070', sunI: 5.2, top: '#2b4f8f', mid: '#e58f86', low: '#ffd0a0', cloudL: '#ffd9b8', cloudD: '#8a6a9a', hemi: ['#a9b9ea', '#8a5b4a', 0.75], env: 0.62, stars: 0.12, fog: '#dc9c96', exp: 0.82, fill: 1.15 },
+  dusk: { sun: [-0.62, 0.2, -0.62], sunCol: '#ffe0b4', sunI: 4, top: '#2c3f68', mid: '#a9b2c2', low: '#ead9b8', cloudL: '#f0e8da', cloudD: '#66728c', hemi: ['#a9b6d0', '#6c6e74', 0.8], env: 0.62, stars: 0.12, fog: '#a8b0be', exp: 0.86, fill: 1.15 },
   night: { sun: [0.5, 0.55, -0.55], sunCol: '#a9c4ff', sunI: 2.1, top: '#071028', mid: '#1f3a68', low: '#4a6a9a', cloudL: '#7f9ccf', cloudD: '#14203f', hemi: ['#5f7fc0', '#1a1c30', 0.55], env: 0.5, stars: 1, fog: '#2a4572', exp: 1.15, fill: 0.7 }
 };
 const GLSL = `
@@ -106,7 +106,7 @@ export async function buildWorld(scene, renderer, step, modest) {
   for (const p of lamps) { const s = new THREE.Sprite(haloM); s.position.set(...p); s.scale.setScalar(1.05); world.add(s); }
 
   // ---------- islands, grass, tree ----------
-  await step('Growing grass and the coral tree');
+  await step('Growing the grass and the old tree');
   const turfT = canvasTexture(512, 512, g => { const im = g.createImageData(512, 512); for (let i = 0; i < 512 * 512; i++) { const u = (i % 512) / 512, v = Math.floor(i / 512) / 512, n = tileNoise(u, v, 8, 5, 3), m = smooth(-0.1, 0.4, tileNoise(u, v, 4, 3, 8)); im.data[i * 4] = lerp(66, 118, m) + n * 60; im.data[i * 4 + 1] = lerp(82, 104, m) + n * 60; im.data[i * 4 + 2] = lerp(40, 58, m) + n * 36; im.data[i * 4 + 3] = 255; } g.putImageData(im, 0, 0); }, { repeat: [1, 1] });
   put(sheet(180, 60, (u, v) => { const a = -u * 2 * PI, R = lerp(7.2, edgeR(a), v), x = sin(a) * R, z = cos(a) * R; return [x, groundY(x, z) - 0.35 * smooth(0.93, 1, v), z]; }, { closed: true, uvScale: [24, 5] }), new THREE.MeshLambertMaterial({ color: new THREE.Color(2, 1.9, 1.8), map: turfT, side: THREE.DoubleSide }), false);
   const rockC = [0.62, 0.55, 0.52], rock = (rad, depth, seed, rf) => { const g = sheet(rf ? 110 : modest ? 56 : 90, rf ? 50 : modest ? 28 : 48, (u, v) => { const a = u * 2 * PI, t = 1 - v, prof = Math.pow(1 - t, 0.62) * (1 - 0.12 * sin(t * 9)), R = (rf ? rf(a) : rad * (1 + 0.16 * noise3(cos(a) * 1.7, seed, sin(a) * 1.7))) * max(0.015, prof), k = 1 + 0.42 * fbm3(sin(a) * 2.3 + seed, t * 5, cos(a) * 2.3, 4) * min(1, t * 6); return [sin(a) * R * k, -t * depth - abs(fbm3(sin(a) * 4, seed, cos(a) * 4, 2)) * depth * 0.4 * t, cos(a) * R * k]; }, { closed: true, uvScale: [rad * 0.6, depth * 0.28] }); g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 3).map((_, i) => rockC[i % 3]), 3)); return g; };
@@ -132,14 +132,14 @@ export async function buildWorld(scene, renderer, step, modest) {
   const tp = [8.6, -0.15, -5.4]; grow(tp, [-0.18, 0.97, 0.12], 2.0, 0.3, 5);
   put(merge(wood), new THREE.MeshStandardMaterial({ color: 0x8a6a58, roughness: 0.92, normalMap: normalMap(256, (u, v) => tileNoise(u, v * 0.99, 20, 3, 5) + tileNoise(u, v, 6, 3, 9), 3.4, [2, 2]) }));
   const leafS = new THREE.Shape(); leafS.moveTo(0, 0); leafS.quadraticCurveTo(0.055, 0.05, 0, 0.13); leafS.quadraticCurveTo(-0.055, 0.05, 0, 0); const lg = new THREE.ShapeGeometry(leafS, 4); lg.setAttribute('sway', new THREE.Float32BufferAttribute(new Float32Array(lg.attributes.position.count).fill(0.45), 1));
-  const LN = 15000, leaves = new THREE.InstancedMesh(lg, windy(new THREE.MeshLambertMaterial({ color: new THREE.Color(1.5, 1.4, 1.4), side: THREE.DoubleSide })), LN); for (let i = 0; i < LN; i++) { const p = tips[Math.floor(r() * tips.length)], s = 0.42; o.position.set(p[0] + (r() + r() - 1) * s, p[1] + (r() + r() - 1) * s, p[2] + (r() + r() - 1) * s); o.rotation.set(r() * 7, r() * 7, r() * 7); o.scale.setScalar(0.7 + r() * 0.8); o.updateMatrix(); leaves.setMatrixAt(i, o.matrix); leaves.setColorAt(i, col.setHSL(0.99 + r() * 0.055, 0.68, 0.45 + r() * 0.2)); } leaves.castShadow = !modest; leaves.customDepthMaterial = windyDepth(); leaves.frustumCulled = false; world.add(leaves);
+  const LN = 15000, leaves = new THREE.InstancedMesh(lg, windy(new THREE.MeshLambertMaterial({ color: new THREE.Color(1.5, 1.4, 1.4), side: THREE.DoubleSide })), LN); for (let i = 0; i < LN; i++) { const p = tips[Math.floor(r() * tips.length)], s = 0.42; o.position.set(p[0] + (r() + r() - 1) * s, p[1] + (r() + r() - 1) * s, p[2] + (r() + r() - 1) * s); o.rotation.set(r() * 7, r() * 7, r() * 7); o.scale.setScalar(0.7 + r() * 0.8); o.updateMatrix(); leaves.setMatrixAt(i, o.matrix); leaves.setColorAt(i, col.setHSL(0.1 + r() * 0.04, 0.22 + r() * 0.15, 0.62 + r() * 0.2)); } leaves.castShadow = !modest; leaves.customDepthMaterial = windyDepth(); leaves.frustumCulled = false; world.add(leaves);
 
   // ---------- light moths, petals ----------
   const wing = new THREE.BufferGeometry(); wing.setAttribute('position', new THREE.Float32BufferAttribute([0,0,.3, 1,0,.95, .72,0,.12, .1,0,0, .66,0,-.6, .3,0,-.95, 0,0,-.3, 0,0,.3, -1,0,.95, -.72,0,.12, -.1,0,0, -.66,0,-.6, -.3,0,-.95, 0,0,-.3], 3)); wing.setIndex([0,1,2, 0,2,3, 3,4,5, 3,5,6, 7,9,8, 7,10,9, 10,12,11, 10,13,12]);
   const M = 170, mothM = new THREE.ShaderMaterial({ side: THREE.DoubleSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uTime: wind.uTime, k: { value: 1 } }, vertexShader: 'varying float a;attribute float ph;uniform float uTime;void main(){vec3 p=position;float f=sin(uTime*17.+ph*40.)*.95;p.y=abs(p.x)*sin(f);p.x*=cos(f);a=1.15-abs(position.x)*.85;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(p,1.);}', fragmentShader: 'varying float a;uniform float k;void main(){gl_FragColor=vec4(vec3(.3,1.,.86)*a*k*1.7,1.);}' });
   wing.setAttribute('ph', new THREE.InstancedBufferAttribute(new Float32Array(M).map(() => r()), 1)); const moths = new THREE.InstancedMesh(wing, mothM, M); moths.frustumCulled = false; world.add(moths);
   const ms = Array.from({ length: M }, () => ({ a: r() * 7, R: 1.5 + r() * 9, h: 0.5 + r() * 3.6, s: 0.12 + r() * 0.24, p: r() * 40, z: 0.016 + r() * 0.016, l: new THREE.Vector3() })), mv = new THREE.Vector3(), mt = new THREE.Vector3();
-  const petals = new THREE.InstancedMesh(lg.clone().scale(0.6, 0.45, 0.6), new THREE.MeshStandardMaterial({ color: 0xf0705e, side: THREE.DoubleSide, roughness: 0.6 }), 90), ps = Array.from({ length: 90 }, () => [r() * 22 - 11, r() * 6, r() * 22 - 11, r() * 7]); petals.frustumCulled = false; world.add(petals);
+  const petals = new THREE.InstancedMesh(lg.clone().scale(0.6, 0.45, 0.6), new THREE.MeshStandardMaterial({ color: 0xe9e2cf, side: THREE.DoubleSide, roughness: 0.6 }), 90), ps = Array.from({ length: 90 }, () => [r() * 22 - 11, r() * 6, r() * 22 - 11, r() * 7]); petals.frustumCulled = false; world.add(petals);
 
   const pm = new THREE.PMREMGenerator(renderer), envScene = new THREE.Scene(), es = new THREE.Mesh(new THREE.SphereGeometry(50, 32, 24), skyMat); envScene.add(es); const floor = new THREE.Mesh(new THREE.CircleGeometry(40, 32).rotateX(-PI / 2).translate(0, -6, 0), new THREE.MeshBasicMaterial()); envScene.add(floor);
   let env = null; scene.fog = new THREE.FogExp2(0xffffff, 0.0048);
