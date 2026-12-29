@@ -111,7 +111,15 @@ export function buildChapter1(W, { S, say, goal, reach, use, talkTo, fight, choo
     power(); port.tangle('out', false); yield 2.4; ui.fade(true, 0.9); yield 1.2;
   }
 
-  const scenes = [funeral, night, hunt, loft, wharf];
+  // ---------- 6. home ----------
+  function* tomeAtHome() {
+    tidy(); sky.set('night'); if (S.flags.keep_ch1) cast.rise({ x: 199, z: 43 }); me.place(home.at[0] + sin(home.yaw) * 2.6, home.at[1] + cos(home.yaw) * 2.6, home.yaw + PI); matsu.join(); yield 0.8; ui.fade(false, 1); matsu.show(true); yield* reach('Go home to Tome', ...home.at, 2.4); look(N.tome);
+    yield* say(['Iori', 'It\'s done.'], ['Matsu', 'Hello.']); me.freeze = true; const T = N.tome; yield shot(V(T.x + sin(home.yaw + 0.5) * 1.7, T.y + 1.45, T.z + cos(home.yaw + 0.5) * 1.7), V(T.x, T.y + 1.32, T.z), 4.2, { fov: 30 }); me.shot = null; look(T);
+    yield* say(['Tome', 'Does it want soup?'], ['Matsu', 'Yes, please.'], ['Iori', 'Tome. It\'s an Unkept.'], ['Tome', 'I can see what it is.'], ['Tome', 'Sit down, the pair of you. You\'re letting the cold in.']); look();
+    yield* use('Light the lamp', 'Light the lamp in the window', ...home.at, 2.6); rest('home'); yield 1.8; look(matsu.pos, 0.7); yield* say(['Matsu', 'Who\'s that for?'], ['Iori', 'Nobody. It\'s just for the light.']); look(); yield 0.6; ui.fade(true, 1.2); yield 1.6; matsu.show(false);
+  }
+
+  const scenes = [funeral, night, hunt, loft, wharf, tomeAtHome];
   function* play() {
     ui.fade(true, 0); yield 0.1; tidy(); for (let i = min(S.step, scenes.length - 1); i < scenes.length; i++) { S.step = i; save(); yield* scenes[i](); if (me.dead) return; }
     S.step = 0; S.ch = 2; boat.visible = S.flags.keep_ch1 !== false; me.place(...home.at, home.yaw); ui.reward(...(S.flags.keep_ch1 ? ['Past the breakwater', 'Tarou lends you his boat. Use it at the harbour to travel.'] : ['Funeral Work', 'The harbour is quiet']), 'Chapter 1 complete'); save(); ui.fade(false, 1.4);
