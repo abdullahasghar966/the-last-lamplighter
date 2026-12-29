@@ -657,8 +657,8 @@ UNKEPT replaces The Last Lamplighter. It keeps the engine that game already has 
 | UNKEPT place | Existing place | Map point | What it still needs |
 |---|---|---|---|
 | Lowhem (upper town, Tome's house) | Lanternrest | `POI.town`, 9 m high | Net lofts, a lamp in Tome's window |
-| Lower Lowhem (drowned) | Southbridge hamlet | `POI.hamlet`, 6 m high | Nothing for the prologue. A rooftop to stand on for Chapter 8 |
-| The Lowhem bridge | Southbridge | `POI.bridge` | A new, higher drawbridge with a winch house. The old stone bridge is under water once the Slack rises |
+| Lower Lowhem (drowned) | Southbridge hamlet | `POI.hamlet`, 1.8 m high | Nothing. The net shop's flat roof, with the fallen sign, is there for Chapter 8 |
+| The Lowhem bridge | Built | `lower.js` | Nothing. `town.lower.raise(0 to 1)` moves it, and the winch house stands beside the gate |
 | The breakwater and harbour | Mirror Lake shore | `POI.lakeBeacon` | A jetty and Tarou's boat |
 | Kanemori (forges, the bell) | Millfields | `POI.farm`, 17 m | A foundry building. The windmills can stay and drive the bellows |
 | Kamidana (library) | Whisperwood shrine | `POI.forest`, 20 m | A library building |
@@ -699,7 +699,9 @@ Height 7.6 m was tested in the running game and floods the right places. This is
 
 **Changing the Slack from a chapter:** call `land.slack(height)`. The water, grass, shoreline, movement, camera and enemies all follow it. The map drawing is made once at the start, so it needs redrawing if the height changes a lot.
 
-**Stage 1 placeholder:** `evening()` in `story.js` is a short scene that is not part of this story. The prologue and Chapter 1 replace it in Stage 2. The side promise machinery is ready in `quests.js`, with an empty list.
+**Built so far in Stage 2:** the prologue, in `prologue.js`. The bridge and causeway are in `lower.js`, the red cord in `cord.js`.
+
+**Placeholder:** `evening()` in `story.js` is a short scene that is not part of this story. Chapter 1 replaces it. The side promise machinery is ready in `quests.js`, with an empty list.
 
 **Does not exist yet:** Matsu, Vows, the Cut or Keep choice, memory knots, story flags, choosing between dialogue answers, a second ally fighting beside you, and going inside buildings.
 
