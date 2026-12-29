@@ -95,7 +95,23 @@ export function buildChapter1(W, { S, say, goal, reach, use, talkTo, fight, choo
     yield* say(['Iori', 'You\'re still here.'], ['Matsu', 'I\'m going the same way.'], ['Iori', 'You don\'t know which way I\'m going.'], ['Matsu', 'No. But I\'m going the same way.'], ['Matsu', 'There are more threads down there. Little ones, tied to things.'], ['Iori', 'I can\'t see any.'], ['Matsu', 'I\'ve got a lantern.']); me.lookAt = null;
   }
 
-  const scenes = [funeral, night, hunt, loft];
+  // ---------- 5. the wharf ----------
+  function* wharf() {
+    const again = !cast.on; if (again) { harbourAtNight(true); me.place(S.met ? 168 : 138, S.met ? 43 : 68, S.met ? 1.57 : 0, S.met ? Y1 + 1 : Y3 + 1); ui.fade(false, 0.8); } matsu.join(); if (!S.met) ui.hint('Press R for Matsu\'s lantern. It lights hidden threads and stops Unkept for a moment. To get down fast, jump, hold Space, and Matsu will carry you.');
+    goal('Go out along the jetty', 172, JETTY); while (hypot(me.pos.x - 172, me.pos.z - JETTY) > 3 || me.pos.y > Y1 + 1) yield 0;
+    if (!S.met) { S.met = 1; save(); look(matsu.pos, 0.7); yield* say(...(mine() < KNOTS ? [['Matsu', 'There were more things tied up back there.'], ['Iori', 'Does it matter?'], ['Matsu', 'I don\'t know. I\'d want somebody to look.']] : [['Matsu', 'That\'s everything he left.'], ['Iori', 'A rod, a date and a note.'], ['Matsu', 'It\'s quite a lot, if you add it up.']])); me.lookAt = null; }
+    yield* use('Step onto the wharf', mine() < KNOTS ? 'Face it, or go back and look for more memory knots' : 'Face The Long Cast', 175.6, JETTY, 2.2); ui.side('');
+    me.place(183, JETTY, 1.57); port.tangle('out', true); snd.play('clang'); cast.rise({ x: 198, z: 43 }); me.freeze = true; yield shot(V(183.4, 10, 47.5), V(198, 13, 43), 4.4, { p2: V(188, 9.6, 48.4), l2: V(198, 14.6, 43), fov: 50 }); cast.face(1.2); snd.play('bell', 0.6); yield 1; me.shot = null; me.freeze = false; me.hp = me.max;
+    ui.boss(cast); goal(''); let down = false; cast.onFall = () => { down = true; }; cast.begin(); ui.hint('Watch what it does with its hands. When it turns to the sea, it forgets about you.'); while (!down) { yield 0; if (me.dead) return; } ui.boss(null); for (const e of beasts.list) e.hurt(1e5, V(), me); yield 2.2;
+    look(cast.pos, 3); const all = mine() >= KNOTS; yield 0.6;
+    shot(V(cast.pos.x - 8.5, 11.4, cast.pos.z + 6), V(cast.pos.x, 10.8, cast.pos.z), 2, { p2: V(cast.pos.x - 8, 10.9, cast.pos.z + 5.4), fov: 48 });
+    const pick = yield* choose('The Long Cast', all ? 'He promised to take Tarou fishing, past the breakwater. Just the two of them.' : 'It was a promise. You don\'t know what it said.', [{ label: 'Cut', text: 'End it here. You take the strength of its thread.' }, { label: 'Keep', text: all ? 'Do what he said he would.' : `You would need to know what he promised. Memory knots: ${mine()} of ${KNOTS}.`, off: !all }]); me.shot = null;
+    if (pick === 0) { yield* cutAnim(null, true); snd.play('clang'); snd.play('boom'); G.shake(0.3); G.fx.burst(V(cast.pos.x, 11, cast.pos.z), '#ff4a4a', 160, 9, { grav: 1, life: 1.4 }); G.fx.flash(V(cast.pos.x, 11, cast.pos.z), '#ffffff', 8, 0.4); for (let k = 1; k > 0; k -= 0.05) { cast.R.scale.setScalar(max(0.01, k)); yield 0.03; } cast.leave(); S.flags.keep_ch1 = false; S.flags.thread = (S.flags.thread || 0) + 3; me.lookAt = null; ui.reward('Three spools of thread', 'Your attacks are stronger', 'Promise cut'); }
+    else { S.flags.keep_ch1 = true; S.flags.thread = (S.flags.thread || 0) + 1; yield* say(['Iori', 'Past the breakwater. Just the two of you.'], ['Iori', 'I\'ll wake him before it gets light.']); me.lookAt = null; cast.stand(); cast.face(1.57); yield 2; }
+    power(); port.tangle('out', false); yield 2.4; ui.fade(true, 0.9); yield 1.2;
+  }
+
+  const scenes = [funeral, night, hunt, loft, wharf];
   function* play() {
     ui.fade(true, 0); yield 0.1; tidy(); for (let i = min(S.step, scenes.length - 1); i < scenes.length; i++) { S.step = i; save(); yield* scenes[i](); if (me.dead) return; }
     S.step = 0; S.ch = 2; boat.visible = S.flags.keep_ch1 !== false; me.place(...home.at, home.yaw); ui.reward(...(S.flags.keep_ch1 ? ['Past the breakwater', 'Tarou lends you his boat. Use it at the harbour to travel.'] : ['Funeral Work', 'The harbour is quiet']), 'Chapter 1 complete'); save(); ui.fade(false, 1.4);
