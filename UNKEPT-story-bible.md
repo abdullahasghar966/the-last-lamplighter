@@ -656,10 +656,10 @@ UNKEPT replaces The Last Lamplighter. It keeps the engine that game already has 
 
 | UNKEPT place | Existing place | Map point | What it still needs |
 |---|---|---|---|
-| Lowhem (upper town, Tome's house) | Lanternrest | `POI.town`, 9 m high | Net lofts, a lamp in Tome's window |
+| Lowhem (upper town, Tome's house) | Lanternrest | `POI.town`, 9 m high | Nothing for now |
 | Lower Lowhem (drowned) | Southbridge hamlet | `POI.hamlet`, 1.8 m high | Nothing. The net shop's flat roof, with the fallen sign, is there for Chapter 8 |
 | The Lowhem bridge | Built | `lower.js` | Nothing. `town.lower.raise(0 to 1)` moves it, and the winch house stands beside the gate |
-| The breakwater and harbour | Mirror Lake shore | `POI.lakeBeacon` | A jetty and Tarou's boat |
+| The breakwater and harbour | Mirror Lake shore | Built, in `harbour.js` | Nothing |
 | Kanemori (forges, the bell) | Millfields | `POI.farm`, 17 m | A foundry building. The windmills can stay and drive the bellows |
 | Kamidana (library) | Whisperwood shrine | `POI.forest`, 20 m | A library building |
 | Yoimachi (theatre) | Cliff watchtower | `POI.tower`, 42 m | A stage, seats and lanterns |
@@ -699,22 +699,27 @@ Height 7.6 m was tested in the running game and floods the right places. This is
 
 **Changing the Slack from a chapter:** call `land.slack(height)`. The water, grass, shoreline, movement, camera and enemies all follow it. The map drawing is made once at the start, so it needs redrawing if the height changes a lot.
 
-**Built so far in Stage 2:** the prologue, in `prologue.js`. The bridge and causeway are in `lower.js`, the red cord in `cord.js`. Matsu is in `matsu.js` and `matsubody.js`: `matsu.join()` and `matsu.leave()` bring Matsu in and out, and gliding and the lantern come and go with them. `matsu.count()` starts the counting, and `matsu.say(text)` shows a speech bubble.
+**Stage 2 is built:** the prologue, in `prologue.js`, and Chapter 1, in `chapter1.js`. The bridge and causeway are in `lower.js`, the red cord in `cord.js`. Matsu is in `matsu.js` and `matsubody.js`: `matsu.join()` and `matsu.leave()` bring Matsu in and out, and gliding and the lantern come and go with them. `matsu.count()` starts the counting, and `matsu.say(text)` shows a speech bubble.
 
 **Matsu and other people:** near anyone except Tome, Matsu becomes a knot of cord on Iori's belt. Scenes where others may see Matsu, such as the festival, need this switched off.
 
-**Still to do for Matsu:** the meeting in the net loft (Chapter 1, beats 4 and 5). For now Matsu simply joins after the placeholder evening. The lantern does not show hidden threads yet, because there are none.
+**What Chapter 1 added, for later chapters to reuse:**
 
-**Placeholder:** `evening()` in `story.js` is a short scene that is not part of this story. Chapter 1 replaces it. The side promise machinery is ready in `quests.js`, with an empty list.
+- `choose(title, text, options)` in `story.js` pauses for a decision, such as Cut or Keep.
+- `threads.js` draws promises between two points and can cut them. `knots.js` holds memory knots, which can be hidden until Matsu's lantern shines nearby.
+- `S.flags` holds story flags, `S.knots` the memory knots found, and `S.flags.thread` the thread taken, which makes attacks stronger. `S.step` and `S.sub` are checkpoints inside a chapter.
+- `harbour.js` is the harbour, `longcast.js` the boss, and `ferry.js` the boat travel earned by keeping the promise.
 
-**Does not exist yet:** Vows, the Cut or Keep choice, memory knots, story flags, choosing between dialogue answers, a second ally fighting beside you, and going inside buildings.
+**After Chapter 1** the game goes to free roaming until Chapter 2 exists.
+
+**Does not exist yet:** Vows, a second ally fighting beside you, and going inside buildings.
 
 ### Build order
 
 | Stage | Build | Finished when |
 |---|---|---|
 | **1. New skin (done)** | Names, title screen, Iori, Sayo, Tome, grey Slack at the right height, all Lamplighter story text removed | No old name appears anywhere in the game |
-| **2. Demo** | Prologue and Chapter 1, Matsu, The Long Cast, memory knots, Cut or Keep, lamp save point | A stranger can finish it without your help |
+| **2. Demo (done)** | Prologue and Chapter 1, Matsu, The Long Cast, memory knots, Cut or Keep, lamp save point | A stranger can finish it without your help |
 | **3. Systems** | Vows, story flags, dialogue choices, Chapter 2 and the Sayo duel | Chapter 2 plays from start to end |
 | **4. First new place** | Chapter 3: the foundry, Daigo as an ally, the bell | A new chapter needs only new art, text and one boss |
 | **5. Middle** | Chapters 4, 5 and 6, plus four side promises | The Chapter 6 reveal works on a test player |

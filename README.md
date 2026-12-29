@@ -2,7 +2,7 @@
 
 An original anime-style action adventure that runs in the browser. A promise is a red thread, and a broken one becomes a monster. You are Iori Hasami, and you cut the promises that nobody can keep.
 
-**Early build.** The prologue and one short evening in Lowhem are playable, plus free roaming and practice duels. The chapters are being added one at a time.
+**Early build.** The prologue and Chapter 1 are playable, plus free roaming and practice duels. The chapters are being added one at a time.
 
 **Play it:** https://the-last-lamplighter-snowy.vercel.app
 
