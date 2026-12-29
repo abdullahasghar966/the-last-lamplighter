@@ -1,16 +1,24 @@
 // Matsu, who follows Iori. Literal, curious, and brave for about four seconds at a time.
 import * as THREE from 'three';
-import { smooth } from './sculpt.js';
+import { smooth, merge } from './sculpt.js';
 import { SLACK } from './terrain.js';
-import { buildBody } from './matsubody.js';
+import { buildBody, rope } from './matsubody.js';
 const { sin, cos, atan2, hypot, min, max, abs, PI } = Math, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), wrap = a => atan2(sin(a), cos(a));
 
-export function buildMatsu({ scene, camera, hash, me, G }) {
+export function buildMatsu({ scene, camera, hash, me, people, G }) {
   const b = buildBody(), { fx } = G, pos = V(), v = V(), look = V(), M = { pos, with: false, still: 0 }; scene.add(b.G); b.G.visible = false;
   let yaw = 0, ph = 0, hy = 0, hp = 0, vy = 0, hop = 0, stuck = 0, gone = 0, size = 0;
   const near = (x, z) => { for (let a = 0; a < 6.3; a += 0.7) { const p = { x: x + sin(a) * 1.4, y: me.pos.y, z: z + cos(a) * 1.4 }; hash.push(p, 0.25); const y = hash.ground(p.x, p.z, me.pos.y + 0.8); if (y > SLACK.value + 0.05 && abs(y - me.pos.y) < 1.2) return V(p.x, y, p.z); } return me.pos.clone(); };
   // unravel in one place and wind up again beside Iori
   const appear = () => { pos.copy(near(me.pos.x, me.pos.z)); vy = 0; stuck = gone = 0; size = 0; yaw = me.yaw; fx.burst(pos.clone().setY(pos.y + 0.5), '#e0303a', 22, 2, { grav: -0.6 }); };
+
+  // ---------- hiding: nobody else may see a living Unkept, so near people Matsu becomes a knot of cord on Iori's belt ----------
+  const knot = new THREE.Mesh(merge([new THREE.TorusKnotGeometry(0.05, 0.017, 90, 7, 2, 3), rope([V(0, -0.04, 0), V(0.012, -0.12, 0.01), V(-0.004, -0.2, 0)], 0.009, 14, 6), rope([V(0.02, -0.04, 0), V(0.04, -0.1, -0.01), V(0.034, -0.16, 0)], 0.009, 14, 6)]), b.cord); knot.position.set(-0.085, 0.055, 0.142); knot.rotation.y = -0.35; knot.castShadow = true; knot.scale.setScalar(0.001); me.c.bones.hips.add(knot);
+  let hid = false, clear = 0, told = false, tied = 0;
+  const seen = () => { const s = G.sayo; if (s.mode !== 'off' && s.mode !== 'ally' && hypot(s.pos.x - me.pos.x, s.pos.z - me.pos.z) < 11) return true; for (const p of people.list) if (p.name !== 'Tome' && !p.drive && !p.still && hypot(p.x - me.pos.x, p.z - me.pos.z) < 7.5 && abs(p.y - me.pos.y) < 4) return true; return false; };
+  function hide(dt) { if (seen()) { clear = 1.4; if (!hid) { hid = true; fx.burst(pos.clone().setY(pos.y + 0.5), '#e0303a', 16, 1.6, { grav: -0.4 }); if (!told) { told = true; G.note('Matsu hides on your belt'); } } } else if (hid && (clear -= dt) < 0 && me.grounded) { hid = false; appear(); } tied += ((hid ? 1 : 0) - tied) * min(1, dt * 9); knot.scale.setScalar(max(0.001, tied)); knot.visible = tied > 0.02; }
+
+  Object.defineProperty(M, 'hidden', { get: () => hid });
 
   // ---------- following ----------
   function follow(dt) {
@@ -34,8 +42,8 @@ export function buildMatsu({ scene, camera, hash, me, G }) {
   // ---------- small talk ----------
   const LINES = ['Is soup always that hot? I put my hand in. I don\'t think you\'re meant to.', 'That cloud looks like a slightly different cloud.', 'You\'ve got very long legs. I\'ve noticed that about people.', 'People wave at me sometimes. Then they stop waving.', 'If I come undone, just put me in a pocket. It\'s happened before.', 'I count when I\'m frightened. It goes up to ninety-nine. That\'s where it stops.', 'Is it rude to look at people who are asleep? I wasn\'t. I\'m only asking.', 'Tome said I was underfoot. I checked. I was next to foot.']; let li = -1;
   return Object.assign(M, {
-    join() { if (!M.with) { M.with = true; b.G.visible = true; appear(); } }, leave() { M.with = false; b.G.visible = false; },
-    chat: () => LINES[li = (li + 1) % LINES.length], ready: () => M.with && M.still > 1.2 && hypot(me.pos.x - pos.x, me.pos.z - pos.z) < 2.2,
-    update(t, dt) { if (!M.with) return; size = min(1, size + dt * 3); pose(t, dt, follow(dt)); }
+    join() { if (!M.with) { M.with = true; b.G.visible = true; appear(); } }, leave() { M.with = hid = false; tied = 0; b.G.visible = knot.visible = false; },
+    chat: () => LINES[li = (li + 1) % LINES.length], ready: () => M.with && !hid && M.still > 1.2 && hypot(me.pos.x - pos.x, me.pos.z - pos.z) < 2.2,
+    update(t, dt) { if (!M.with) return; hide(dt); if (hid) { size = max(0, size - dt * 5); if (size > 0) pose(t, dt, 0); else pos.copy(me.pos); } else { size = min(1, size + dt * 3); pose(t, dt, follow(dt)); } b.G.visible = size > 0.01; }
   });
 }
