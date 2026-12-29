@@ -115,7 +115,9 @@ export function buildPeople(scene, hash, stalls, home, modest) {
     tarou: fixed('Tarou', tx - 7, tz + 6.5, { kind: 'man', child: true, yaw: 1.6, cloth: ['#5a7796', '#d6cfb8'], hair: '#20202a', skin: '#dfb798' }),
     // only seen in the prologue; parked far away the rest of the time
     kid: fixed('Iori', 5000, 0, { kind: 'man', child: true, cloth: ['#3f4f74', '#d6cfb8'], hair: '#17181d', skin: '#dfb798' }), nagi: fixed('Nagi', 5000, 9, { kind: 'girl', child: true, cloth: ['#e3c878', '#f0ece0'], hair: '#17181d', skin: '#dfb798' }),
-    guard1: fixed('Guard', 5000, 18, { kind: 'man', cloth: ['#d9dce2', '#2b3c66'], hair: '#3a3a40' }), guard2: fixed('Guard', 5000, 27, { kind: 'man', cloth: ['#d9dce2', '#2b3c66'], hair: '#20202a' }), chief: fixed('A voice above', 5000, 36, { kind: 'man', cloth: ['#e8e8e6', '#1e2740'], hair: '#8d8f94' })
+    guard1: fixed('Guard', 5000, 18, { kind: 'man', cloth: ['#d9dce2', '#2b3c66'], hair: '#3a3a40' }), guard2: fixed('Guard', 5000, 27, { kind: 'man', cloth: ['#d9dce2', '#2b3c66'], hair: '#20202a' }), chief: fixed('A voice above', 5000, 36, { kind: 'man', cloth: ['#e8e8e6', '#1e2740'], hair: '#8d8f94' }),
+    // Chapter 2
+    ougai: fixed('Ougai', 5000, 45, { kind: 'man', face: 2, cloth: ['#26304a', '#e4e2da'], hair: '#9a9ca0', skin: '#dfb798', s: 1.03 })
   }; Object.assign(named.kid, { s: 0.8, hs: 1.2, air: true }); Object.assign(named.nagi, { s: 0.66, hs: 1.28 });
   stalls.forEach(([x, z, ry], i) => add({ x: x - sin(ry) * 1.25, z: z - cos(ry) * 1.25, yaw: ry, role: 'vendor', fixed: true, kind: ['woman', 'farmer', 'girl', 'man', 'woman'][i % 5] }));
   for (let k = 0; k < 4; k++) { const a = 0.6 + k * 1.55, R = 11 + (k % 2) * 6, x = tx + sin(a) * R, z = tz + cos(a) * R, q = { x, y: 0, z }; hash.push(q, 0.9); const b = r() * 7; for (const s of [-1, 1]) add({ x: q.x + sin(b) * 0.62 * s, z: q.z + cos(b) * 0.62 * s, yaw: b + (s > 0 ? PI : 0), role: 'chat', fixed: true }); }
