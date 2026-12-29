@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { POI, SLACK } from './terrain.js';
 import { buildPrologue } from './prologue.js';
 import { buildChapter1 } from './chapter1.js';
+import { buildFerry } from './ferry.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), { hypot, sin, cos } = Math;
 const SAVE = 'unkept-save', ROAM = 2;
 
@@ -34,12 +35,12 @@ export function buildStory(W) {
   // ---------- free roaming ----------
   function* freeRoam() {
     sky.set('dusk'); for (const id of S.lit) light(id); me.base = 130; me.max = me.base + me.bonus.hp; me.hp = me.max;
-    matsu.join(); sayo.pos.set(RING[0], y(...RING), RING[1]); sayo.mode = 'stand'; ui.title('Lowhem', 'The evening is yours');
+    matsu.join(); ferry.show(!!S.flags.keep_ch1); sayo.pos.set(RING[0], y(...RING), RING[1]); sayo.mode = 'stand'; ui.title('Lowhem', 'The evening is yours');
     ui.hint('Press M for the map. Press R for Matsu\'s lantern, which stops Unkept for a moment. Jump, then hold Space, and Matsu will carry you. Lamps save your progress.');
     while (true) {
-      goal('Explore, or practise with Sayo in the square', 0, 0); S.goal.free = true; S.spar = false;
-      while (!S.spar) yield 0;
-      yield* bout();
+      goal('Explore, or practise with Sayo in the square', 0, 0); S.goal.free = true; S.spar = S.sail = false;
+      while (!S.spar && !S.sail) yield 0;
+      if (S.sail) { if (yield* ferry.travel(choose)) save(); } else yield* bout();
     }
   }
   function* bout() {
@@ -54,6 +55,7 @@ export function buildStory(W) {
   // cut promises leave thread, and thread makes Iori stronger
   const power = () => { me.power = 1.1 + 0.05 * (S.flags.thread || 0); };
   const past = buildPrologue(W, { S, say, goal, use, save, choose }), one = buildChapter1(W, { S, say, goal, reach, use, talkTo, fight, choose, save, rest, power });
+  const ferry = buildFerry(W);
   const CH = [past.play, one.play, freeRoam];
   function* main() { while (true) { const k = S.ch; yield* CH[k](); if (S.ch === k) return; } }
 
@@ -74,7 +76,7 @@ export function buildStory(W) {
   return { S, save, say, choose,
     start(from) {
       // saves from before the prologue have no version
-      past.end(); W.quests.load(from?.tales); S.ch = !from ? 0 : from.v ? Math.min(from.ch, ROAM) : from.ch ? ROAM : 0; S.lit = from?.lit?.slice() ?? []; S.kills = from?.kills ?? 0; S.step = from?.step ?? 0; S.sub = from?.sub ?? 0; S.met = from?.met ?? 0; S.knots = from?.knots?.slice() ?? []; S.flags = { ...from?.flags }; one.tidy(); reset(); town.harbour.boat.G.visible = S.flags.keep_ch1 !== false;
+      past.end(); W.quests.load(from?.tales); S.ch = !from ? 0 : from.v ? Math.min(from.ch, ROAM) : from.ch ? ROAM : 0; S.lit = from?.lit?.slice() ?? []; S.kills = from?.kills ?? 0; S.step = from?.step ?? 0; S.sub = from?.sub ?? 0; S.met = from?.met ?? 0; S.knots = from?.knots?.slice() ?? []; S.flags = { ...from?.flags }; one.tidy(); ferry.show(false); reset(); town.harbour.boat.G.visible = S.flags.keep_ch1 !== false;
       me.base = 110; me.max = me.base + me.bonus.hp; me.hp = me.max; power(); for (const id in lamps) S.lit.includes(id) ? lamps[id].light() : lamps[id].dark();
       if (from?.x != null && y(from.x, from.z) > SLACK.value) me.place(from.x, from.z, Math.PI * 0.75); else me.place(POI.overlook[0], POI.overlook[1], Math.atan2(T[0] - POI.overlook[0], T[1] - POI.overlook[1]));
       gen = main(); wait = 0;
@@ -86,6 +88,7 @@ export function buildStory(W) {
       if (S.talk && d2(S.talk.x, S.talk.z) < 3.8) return { label: `Talk to ${S.talk.name}`, go: () => { S.spoke = true; } };
       if (S.ch === 0) return null; const kn = knots.prompt(); if (kn) return kn;
       const q = W.quests.prompt(); if (q) return q; if (sayo.mode === 'rival' || beasts.list.some(e => e.awake)) return null;
+      if (S.ch >= ROAM && S.flags.keep_ch1 && ferry.near()) return { label: 'Take the boat', go: () => { S.sail = true; } };
       if (S.ch >= ROAM) { for (const id in lamps) { const b = lamps[id], [x, z] = b.at || [b.x, b.z]; if (d2(x, z) < (b.reach || 5.2)) return { label: lamps[id].lit ? 'Rest by the lamp' : 'Light the lamp', go: () => rest(id) }; } if (sayo.mode === 'stand' && d2(sayo.pos.x, sayo.pos.z) < 3.4) return { label: 'Practise with Sayo', go: () => { S.spar = true; } }; }
       let best = null, bd = 3.2; for (const p of people.list) { if (p.drive) continue; const d = d2(p.x, p.z); if (d < bd) { bd = d; best = p; } } if (!best && matsu.ready()) return { label: 'Talk to Matsu', go: () => ui.toast(`Matsu: "${matsu.chat()}"`, 5) }; return best && { label: `Talk to ${best.name || 'villager'}`, p: best, go: () => chat(best) };
     },
