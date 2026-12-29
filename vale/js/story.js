@@ -4,9 +4,10 @@ import * as THREE from 'three';
 import { POI, SLACK } from './terrain.js';
 import { buildPrologue } from './prologue.js';
 import { buildChapter1 } from './chapter1.js';
+import { buildChapter2 } from './chapter2.js';
 import { buildFerry } from './ferry.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), { hypot, sin, cos } = Math;
-const SAVE = 'unkept-save', ROAM = 2;
+const SAVE = 'unkept-save', ROAM = 3;
 
 export function buildStory(W) {
   const { threads, knots, cast, me, matsu, sayo, beasts, town, people, sky, hash, G, ui } = W, N = people.named, T = POI.town, RING = [T[0] - 5, T[1] + 11]; // where Sayo waits
@@ -57,8 +58,8 @@ export function buildStory(W) {
   // cut promises leave thread, and thread makes Iori stronger
   const power = () => { me.power = 1.1 + 0.05 * (S.flags.thread || 0); };
   const past = buildPrologue(W, { S, say, goal, use, save, choose }), one = buildChapter1(W, { S, say, goal, reach, use, talkTo, fight, choose, save, rest, power });
-  const ferry = buildFerry(W);
-  const CH = [past.play, one.play, freeRoam];
+  const ferry = buildFerry(W), two = buildChapter2(W, { S, say, ask, goal, reach, use, fight, choose, save, rest, power, ferry });
+  const CH = [past.play, one.play, two.play, freeRoam];
   function* main() { while (true) { const k = S.ch; yield* CH[k](); if (S.ch === k) return; } }
 
   // roaming Unkept, away from the town
@@ -78,7 +79,7 @@ export function buildStory(W) {
   return { S, save, say, choose, power,
     start(from) {
       // saves from before the prologue have no version
-      past.end(); W.quests.load(from?.tales); S.ch = !from ? 0 : from.v ? Math.min(from.ch, ROAM) : from.ch ? 1 : 0; S.lit = from?.lit?.slice() ?? []; S.kills = from?.kills ?? 0; S.step = from?.step ?? 0; S.sub = from?.sub ?? 0; S.met = from?.met ?? 0; S.knots = from?.knots?.slice() ?? []; S.flags = { ...from?.flags }; one.tidy(); ferry.show(false); reset(); town.harbour.boat.G.visible = S.flags.keep_ch1 !== false;
+      past.end(); W.quests.load(from?.tales); S.ch = !from ? 0 : from.v ? Math.min(from.ch, ROAM) : from.ch ? 1 : 0; S.lit = from?.lit?.slice() ?? []; S.kills = from?.kills ?? 0; S.step = from?.step ?? 0; S.sub = from?.sub ?? 0; S.met = from?.met ?? 0; S.knots = from?.knots?.slice() ?? []; S.flags = { ...from?.flags }; one.tidy(); two.tidy(); ferry.show(false); reset(); town.harbour.boat.G.visible = S.flags.keep_ch1 !== false;
       me.base = 110; me.max = me.base + me.bonus.hp; me.hp = me.max; power(); for (const id in lamps) S.lit.includes(id) ? lamps[id].light() : lamps[id].dark();
       if (from?.x != null && y(from.x, from.z) > SLACK.value) me.place(from.x, from.z, Math.PI * 0.75); else me.place(POI.overlook[0], POI.overlook[1], Math.atan2(T[0] - POI.overlook[0], T[1] - POI.overlook[1]));
       gen = main(); wait = 0;
@@ -96,5 +97,5 @@ export function buildStory(W) {
     },
     next() { S.next = true; }, roaming: () => S.ch >= ROAM,
     skip() { if (S.ch === 0) { past.end(); this.start({ v: 3, ch: 1, lit: [] }); save(); } },
-    update(dt) { past.update(dt); one.update(dt); wait -= dt; let n = 0; while (gen && wait <= 0 && n++ < 3) { const r = gen.next(); if (r.done) { gen = null; break; } if (!r.value) { wait = 0; break; } wait += r.value; } if (S.threat && ((S.threat.t -= dt) < 0 || !beasts.list.length)) S.threat = null; threats(dt); } };
+    update(dt) { past.update(dt); one.update(dt); two.update(dt); wait -= dt; let n = 0; while (gen && wait <= 0 && n++ < 3) { const r = gen.next(); if (r.done) { gen = null; break; } if (!r.value) { wait = 0; break; } wait += r.value; } if (S.threat && ((S.threat.t -= dt) < 0 || !beasts.list.length)) S.threat = null; threats(dt); } };
 }

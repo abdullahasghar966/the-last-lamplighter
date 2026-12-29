@@ -1,0 +1,80 @@
+// CH2_INSPECT: Inspection. The Registry comes to the door, Sayo tests Iori on the great rope bridge, and Tome packs for two.
+import * as THREE from 'three';
+import { span, alongSpan, LEN, WIDE } from './ropebridge.js';
+import { SLACK } from './terrain.js';
+const { hypot, sin, cos, atan2, min, max, PI } = Math, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), wrap = a => atan2(sin(a), cos(a));
+export const TEST = 120; // seconds Iori has to stay standing
+
+export function buildChapter2(W, { S, say, ask, goal, reach, use, fight, choose, save, ferry }) {
+  const { me, matsu, sayo, people, town, sky, hash, beasts, G, ui, scene } = W, N = people.named, home = town.home, room = town.inside, deck = town.span, snd = G.sound; let away = [], props = [], clock = 0;
+  const shot = (p, l, dur, o = {}) => { me.shot = { p, l, dur, ...o }; return dur; }, look = (p, h = 1.45) => { me.lookAt = p && V(p.x, p.y + h, p.z); }, atSayo = () => look(sayo.pos, 1.55), D = (u, v = 0, h = 0) => { const [x, z] = span(u, v); return V(x, deck.deckY(u) + h, z); };
+  const put = o => { scene.add(o); props.push(o); return o; }, fadeOut = function* (s = 0.8) { ui.fade(true, s); yield s + 0.3; };
+
+  // ---------- people ----------
+  const stand = (p, x, z, y, tx, tz) => { if (!p.was2) { p.was2 = { x: p.x, z: p.z, y: p.y, hub: p.hub, home: p.home, fixed: p.fixed, yaw: p.yaw, name: p.name, cA: p.cA, cB: p.cB }; away.push(p); } Object.assign(p, { x, z, y: hash.ground(x, z, y + 1), go: null, tx, tz, yaw: atan2(tx - x, tz - z), drive: (q, dt) => { q.yaw += wrap(atan2(q.tx - q.x, q.tz - q.z) - q.yaw) * min(1, dt * 3); return 0; } }); return p; };
+  const everyoneHome = () => { for (const p of away) { Object.assign(p, p.was2); p.drive = null; delete p.was2; } away = []; }, blue = [0.022, 0.036, 0.125], white = [0.68, 0.7, 0.74], walkers = people.list.filter(p => p.role === 'walk' && !p.name);
+  const cutter = (i, x, z, y, tx, tz) => { const p = stand(walkers[walkers.length - 1 - i], x, z, y, tx, tz); p.cA = i % 3 ? blue : white; p.cB = i % 3 ? white : blue; p.name = 'Cutter'; return p; };
+  const place = (u, v = 0, yaw = deck.yaw) => { const p = D(u, v); me.place(p.x, p.z, yaw, p.y + 1); }, sayoAt = (x, z, y, mode = 'act') => { sayo.pos.set(x, y, z); sayo.v.set(0, 0, 0); sayo.push.set(0, 0, 0); sayo.atk = null; sayo.stag = 0; sayo.c.stop(); sayo.to = null; sayo.mode = mode; sayo.settle(); }, sayoOn = (u, v, mode) => { const p = D(u, v); sayoAt(p.x, p.z, p.y, mode); sayo.look = [me.pos.x, me.pos.z]; };
+  function tidy() { everyoneHome(); for (const o of props) o.removeFromParent(); props = [];  me.shot = null; me.lookAt = null; me.freeze = false; beasts.clear(); if (me.roof) W.indoors(false); room.parcels(false); room.open(0); room.lamp(true); sayo.mode = 'off'; sayo.oath.clear(); sayo.floor = sayo.ease = 0; sayo.might = 1; sayo.drawn = true; sayo.to = sayo.look = null; ui.foeVows([]); ui.boss(null); ui.side(''); W.quests.Q.timer = null; S.idle = false; goal(''); }
+  const enter = (x, z, yaw) => { W.indoors(true); const p = room.at(x, z); me.place(p[0], p[1], yaw, room.Y + 1); }, inRoom = (p, x, z, tx, tz) => stand(p, ...room.at(x, z), room.Y, ...room.at(tx, tz));
+
+  // ---------- before anything happens: an evening of your own ----------
+  function* breather() {
+    tidy(); sky.set('dusk'); matsu.join(); ferry.show(!!S.flags.keep_ch1); S.idle = true; S.sail = false; for (const id of S.lit) town.beacons[id].light(); yield 6;
+    ui.hint(S.flags.keep_ch1 ? 'Go home when you are ready for the next chapter. Until then, Lowhem is yours. Tarou\'s boat is at the harbour.' : 'Go home when you are ready for the next chapter. Until then, Lowhem is yours.');
+    goal('Go home when you are ready', ...home.at); S.use = { x: home.at[0], z: home.at[1], r: 1.7, label: 'Go in and sleep' }; S.used = false; while (!S.used) { if (S.sail) { S.use = null; if (yield* ferry.travel(choose)) save(); S.sail = false; goal('Go home when you are ready', ...home.at); S.use = { x: home.at[0], z: home.at[1], r: 1.7, label: 'Go in and sleep' }; } yield 0; } S.use = null; S.idle = false; goal(''); yield* fadeOut(1);
+  }
+
+  // ---------- 1. the inspection ----------
+  let doubt = 0; const tell = () => ui.side(doubt ? `Sayo's doubt: ${doubt} of 3` : '');
+  // a noise from the cupboard, and a moment in which to cover it
+  function* noise(what, label, after) {
+    me.freeze = true; room.knock(1); snd.play('thud'); ui.toast(what, 2.6); yield 0.35; S.use = { x: me.pos.x, z: me.pos.z, r: 9, label }; S.used = false; let t = 0; while (t < 3.4 && !S.used) { t += 0.05; if (t > 1.6 && t < 1.66) room.knock(0.6); yield 0.05; } S.use = null; const ok = S.used;
+    if (ok) { snd.play(after[0]); G.shake(0.05); yield 0.5; } else { doubt++; tell(); sayo.look = room.at(...room.cupboard); yield 1.1; sayo.look = [me.pos.x, me.pos.z]; } me.freeze = false; atSayo(); yield* say(...(ok ? after[1] : after[2]));
+  }
+  function* question(line, opts) { atSayo(); const i = yield* ask('Sayo', line, opts.map(o => o.t)), o = opts[i]; if (o.bad) { doubt++; tell(); } atSayo(); yield* say(['Iori', o.t], ...o.then); }
+  function* inspect() {
+    const parts = [knock, search, lampAndOrder]; while (S.sub < parts.length) { yield* parts[S.sub](); S.sub++; save(); } S.sub = 0;
+  }
+  const setRoom = () => { tidy(); sky.set('day'); matsu.leave(); inRoom(N.tome, -2.1, 0.55, 1, 0.8); };
+  function* knock() {
+    setRoom(); enter(0.95, 1.1, -PI / 2); matsu.join(); matsu.show(true); yield 0.7; ui.fade(false, 1.2); ui.title('Chapter 2', 'Inspection'); yield 2.2; look(N.tome);
+    yield* say(['Tome', 'Somebody\'s polished their boots.'], ['Iori', 'Where?'], ['Tome', 'Coming up the lane. Four of them. In step.']); for (let i = 0; i < 3; i++) { snd.play('thud'); G.shake(0.03); yield 0.32; }
+    yield* say(['A voice outside', 'Registry. Open the door, please.']); look(matsu.pos, 0.7); yield* say(['Matsu', 'Is that for me?'], ['Iori', 'Cupboard.'], ['Matsu', 'Is it a nice cupboard?']); look();
+    yield* use('Hide Matsu', 'Hide Matsu in the cupboard', ...room.at(...room.cupboard), 1.1); goal(''); me.freeze = true; for (let k = 0; k < 1; k += 0.1) { room.open(k); yield 0.03; } matsu.leave(); G.fx.burst(room.p(0.55, 0.6, -2.7), '#e0303a', 22, 1.4, { grav: -0.4 }); look({ x: room.at(0.55, 0)[0], y: room.Y, z: room.at(0, -2.75)[1] }, 0.7); yield 0.5; me.freeze = false;
+    yield* say(['Matsu', 'It smells of onions.'], ['Iori', 'Don\'t make a sound.'], ['Matsu', 'What if one comes out by itself?'], ['Iori', 'Keep it in.']); look(); for (let k = 1; k > 0; k -= 0.12) { room.open(k); yield 0.03; } room.open(0);
+    yield* use('Open the door', 'Open the door', ...room.at(...room.door), 1.2); yield* fadeOut(0.5);
+  }
+  const visitor = (x, z) => { const p = room.at(x, z); sayoAt(p[0], p[1], room.Y); sayo.pace = 1.3; sayo.look = [me.pos.x, me.pos.z]; }, stroll = function* (x, z) { sayo.look = null; sayo.to = room.at(x, z); for (let t = 0; t < 6 && sayo.to; t += 0.05) { atSayo(); yield 0.05; } sayo.look = [me.pos.x, me.pos.z]; yield 0.4; };
+  function* caught() { me.freeze = true; sayo.to = room.at(0.75, -1.75); for (let t = 0; t < 2.6; t += 0.05) { atSayo(); yield 0.05; } yield* say(['Sayo', 'I am sorry. I am going to have to open this.']); ui.fade(true, 0.4); yield 0.8; ui.card('She opened the cupboard. That is not how it went.'); yield 3.2; ui.card(''); yield 0.8; yield* search(); }
+  function* search() {
+    setRoom(); enter(0.95, -0.2, 0.3); visitor(1.9, 2.3); doubt = 0; tell(); me.freeze = true; atSayo(); yield 0.6; ui.fade(false, 0.8); yield 0.8;
+    yield* say(['Sayo', 'Good morning. Sayo Kurogane, of the Registry. I will be as quick as I can.'], ['Tome', 'You\'ll be as quick as you like. Mind the rug.'], ['Sayo', 'I have taken off my outdoor shoes.'], ['Tome', 'Oh. Well. Come in, then.']);
+    me.freeze = true; yield* stroll(1.75, 0.75); ui.hint('Answer Sayo\'s questions. When Matsu makes a noise, cover it before she looks. If she doubts you three times, she will open the cupboard.');
+    yield* question(S.flags.keep_ch1 ? 'The harbour Unkept is gone, and nobody saw it cut. What became of it?' : 'The harbour Unkept was cut. Cleanly. Was that you?', S.flags.keep_ch1 ? [{ t: 'It went out to sea.', then: [['Sayo', 'They do not usually leave.'], ['Iori', 'This one had somewhere to be.']] }, { t: 'It finished what it came for.', bad: 1, then: [['Sayo', 'That is not something they do.'], ['Sayo', 'I will write it down anyway.']] }, { t: 'I was asleep.', bad: 1, then: [['Sayo', 'Eleven people saw you on the wharf.'], ['Iori', 'I sleep lightly.']] }] : [{ t: 'Yes.', then: [['Sayo', 'It was good work.'], ['Iori', 'It was work.']] }, { t: 'It was mostly me.', bad: 1, then: [['Sayo', 'Mostly.'], ['Iori', 'I had shears.']] }, { t: 'Is there a prize?', then: [['Sayo', 'No.'], ['Iori', 'Then yes, it was me.']] }]); if (doubt >= 3) return yield* caught();
+    yield* noise('A thump from the cupboard', 'Stamp your foot', ['thud', [['Iori', 'Sorry. My leg\'s gone to sleep.'], ['Sayo', 'Take your time.']], [['Sayo', 'What was that?'], ['Tome', 'The house. It\'s old. It complains.']]]); if (doubt >= 3) return yield* caught();
+    me.freeze = true; yield* stroll(1.3, 1.65); yield* question('A neighbour heard a child\'s voice on these steps last night. No child is registered at this address.', [{ t: 'That was Tome.', bad: 1, then: [['Tome', 'I\'m seventy-one.'], ['Sayo', 'It is a very young voice for seventy-one.']] }, { t: 'Tarou comes by. Kihei\'s boy.', then: [['Sayo', 'I see. How is he?'], ['Iori', 'He likes boats.']] }, { t: 'I talk to myself.', then: [['Sayo', 'In a high voice.'], ['Iori', 'It helps to have somebody to disagree with.']] }]); if (doubt >= 3) return yield* caught();
+    yield* noise('Something small rolls across the cupboard floor', 'Drop a bowl', ['clang', [['Tome', 'That was my good bowl.'], ['Iori', 'You hate that bowl.'], ['Tome', 'I was getting used to it.']], [['Sayo', 'Something is loose in there.'], ['Tome', 'Onions. They get restless.']]]); if (doubt >= 3) return yield* caught();
+    me.freeze = true; yield* stroll(0.95, 1.35); yield* question('Two people live here. There are three bowls on the table.', [{ t: 'One is for the cat.', bad: 1, then: [['Sayo', 'You do not have a cat.'], ['Iori', 'We\'re hoping.']] }, { t: 'Tome eats like a horse.', then: [['Tome', 'I do.'], ['Sayo', 'That is good to hear, at your age.'], ['Tome', 'I beg your pardon?']] }, { t: 'We were expecting you.', then: [['Sayo', 'I do not eat on duty.'], ['Sayo', 'But thank you. People do not usually lay a place.']] }]); if (doubt >= 3) return yield* caught();
+    yield* noise('"I dropped an onion," whispers the cupboard', 'Cough', ['step', [['Sayo', 'You should see somebody about that cough.'], ['Iori', 'It comes and goes.']], [['Sayo', 'Did somebody speak?'], ['Tome', 'I did. I said you\'re letting the heat out.']]]); if (doubt >= 3) return yield* caught();
+    // nothing covers this one
+    me.freeze = true; sayo.look = room.at(...room.cupboard); yield* stroll(1.0, -1.1); sayo.look = room.at(...room.cupboard); look({ x: room.at(0.55, 0)[0], y: room.Y, z: room.at(0, -2.75)[1] }, 1); yield 1; ui.side(''); ui.toast('"...ninety-seven, ninety-eight, ninety-nine."', 4.4); for (const i of [4, 5, 6]) { snd.play('count', i); yield 1; } yield 1.9; atSayo(); yield 1.3; me.freeze = false;
+    look(N.tome); yield* say(['Tome', 'Sit down, girl. You look as if you\'ve not eaten since Tuesday.']); atSayo(); yield* say(['Sayo', 'Wednesday.'], ['Sayo', 'Your bottom step is loose. Somebody could fall. I will have it seen to.'], ['Tome', 'It\'s been loose nine years.'], ['Sayo', 'Then it is overdue.']);
+  }
+  function* lampAndOrder() {
+    if (!room.G.visible) { setRoom(); enter(0.2, 0.75, 0); visitor(0.9, 0.6); ui.fade(false, 0.8); } ui.side(''); me.freeze = true; yield* stroll(-0.95, 1.95); sayo.look = room.at(-1.4, 3); yield 1.3; sayo.look = [me.pos.x, me.pos.z]; atSayo();
+    yield* say(['Sayo', 'Oil is expensive in Lowhem. Who are you expecting?'], ['Iori', 'No one.'], ['Sayo', 'Then it\'s a waste of oil.']); yield 0.5; me.freeze = true; yield* stroll(1.2, 1.5);
+    yield* say(['Sayo', 'There is one more thing. Unkept are multiplying, on every island.'], ['Sayo', 'By order of the Registrar, every licensed cutter is drafted. You will travel the chain and clear it.'], ['Iori', 'I\'ve got a funeral on Thursday.'], ['Sayo', 'Then I hope it is a short one. The great rope bridge, at noon. Bring your shears.']);
+    me.freeze = true; yield* stroll(1.9, 2.4); yield* say(['Sayo', 'Thank you for the bowl.']); me.freeze = true; ui.fade(true, 0.5); yield 0.7; snd.play('thud'); sayo.mode = 'off'; matsu.join(); matsu.show(true); yield 0.6; ui.fade(false, 0.7); look(matsu.pos, 0.7); yield 0.8;
+    yield* say(['Matsu', 'Was I good?'], ['Iori', 'You counted.'], ['Matsu', 'I was frightened.'], ['Iori', 'Why ninety-nine?'], ['Matsu', 'That\'s where it stops.']); look(N.tome); yield* say(['Tome', 'She\'s got lovely manners, that girl.'], ['Iori', 'She was going to cut Matsu in half.'], ['Tome', 'I didn\'t say she was finished.']); look();
+    yield* use('Go outside', 'Leave for the rope bridge', ...room.at(...room.door), 1.3); yield* fadeOut(0.6);
+  }
+
+  const scenes = [inspect];
+  function* play() {
+    if (S.step === 0 && S.sub === 0) yield* breather(); ui.fade(true, 0); me.base = 120; me.max = me.base + me.bonus.hp; me.hp = me.max; yield 0.1;
+    for (let i = min(S.step, scenes.length - 1); i < scenes.length; i++) { S.step = i; save(); yield* scenes[i](); if (me.dead) return; S.sub = 0; }
+    tidy(); S.step = S.sub = S.met = 0; S.ch = 3; me.place(...home.at, home.yaw); save(); ui.reward('Inspection', 'You can swear Vows, and the road to every island is open', 'Chapter 2 complete'); ui.fade(false, 1.4); yield 3;
+  }
+  return { play, tidy, update(dt) { clock += dt; } };
+}
