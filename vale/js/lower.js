@@ -2,7 +2,7 @@
 // Everything is laid out along one line. u runs from the gate (0) out to the village (about 135), v is sideways.
 import * as THREE from 'three';
 import { height } from './terrain.js';
-import { canvasTexture } from './sculpt.js';
+import { canvasTexture, merge } from './sculpt.js';
 const { sin, cos, abs, min, max, tan, PI, hypot } = Math, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const OX = 154, OZ = 228.6, TH = 0.21, C = cos(TH), S = sin(TH);
 export const DECK = 9.5, HINGE = -2, LEAF = 24, FAR = HINGE + LEAF, END = 98, ROOF = 5;
@@ -55,7 +55,7 @@ export function buildLower({ scene, hash, placer, box, tint, M, low }) {
   for (let i = 0; i < 40; i++) wood(box(LEAF / 40 - 0.03, 0.14, 4.7, (i + 0.5) * LEAF / 40, -0.08, 0), ['#6b5e4c', '#75675a', '#62574a'][i % 3]);
   for (const s of [-1, 0, 1]) wood(box(LEAF, 0.42, 0.34, LEAF / 2, -0.36, s * 1.9), '#453c33');
   for (const s of [-1, 1]) { wood(box(LEAF, 0.12, 0.12, LEAF / 2, 0.92, s * 2.3), '#4f463b'); for (let i = 0; i <= 12; i++) wood(box(0.13, 0.95, 0.13, 0.15 + i * (LEAF - 0.3) / 12, 0.46, s * 2.3), '#4f463b'); }
-  { let m = null; for (const g of P) m = m ? m.concat(g) : [g]; for (const g of m) { const q = new THREE.Mesh(g, M.wood); q.castShadow = q.receiveShadow = true; leaf.add(q); } }
+  { const q = new THREE.Mesh(merge(P), M.wood); q.castShadow = q.receiveShadow = true; leaf.add(q); }
   const chainG = new THREE.CylinderGeometry(0.07, 0.07, 1, 6), chainM = new THREE.MeshLambertMaterial({ color: 0x3c4048 }), chains = [-1, 1].map(s => { const c = new THREE.Mesh(chainG, chainM); c.castShadow = true; pivot.add(c); return { c, s }; });
   const rails = [-1, 1].map(s => post(HINGE + LEAF / 2, s * 2.35, LEAF / 2, 0.1, DECK + 0.9)), wall = post(HINGE + 0.4, 0, 0.35, 2.7, -1e9);
   let up = 0; const a = V(), b = V(), UP = V(0, 1, 0);

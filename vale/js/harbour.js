@@ -12,7 +12,7 @@ const WOOD = ['#6e6353', '#776b5b', '#655b4d', '#7d7161'], DARK = '#463e35';
 export function makeBoat(M, tint, hull = '#6b7484') {
   const G = new THREE.Group(), P = [], L = 2.5, W = 0.78, shell = off => sheet(18, 22, (u, v) => { const t = v * 2 - 1, k = Math.pow(max(0, 1 - abs(t) ** 2.6), 0.5), a = (u - 0.5) * PI, w = (W - off) * k; return [sin(a) * w, 0.52 - (0.6 - off) * cos(a) * (0.45 + 0.55 * k) + 0.2 * abs(t) ** 3, t * (L - off)]; }, {});
   P.push(tint(shell(0), hull), tint(shell(0.05), '#8a7f6c')); const b = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z); for (const z of [-1.2, 0.1, 1.3]) P.push(tint(b(1.36 - abs(z) * 0.16, 0.05, 0.26, 0, 0.38, z), '#8d7e66')); P.push(tint(b(0.9, 0.03, 3.4, 0, 0.06, 0), '#776b5b'));
-  for (const g of P) { const m = new THREE.Mesh(g, M.wood); m.castShadow = m.receiveShadow = true; G.add(m); }
+  { const m = new THREE.Mesh(merge(P), M.wood); m.castShadow = m.receiveShadow = true; G.add(m); }
   const oars = [-1, 1].map(s => { const o = new THREE.Group(); o.position.set(s * 0.74, 0.58, 0.1); const m = new THREE.Mesh(merge([new THREE.CylinderGeometry(0.022, 0.026, 2.3, 7).rotateZ(PI / 2).translate(s * 0.55, 0, 0), new THREE.BoxGeometry(0.55, 0.02, 0.15).translate(s * 1.8, 0, 0)]), new THREE.MeshLambertMaterial({ color: 0x8d7e66 })); m.castShadow = true; o.rotation.z = -s * 0.24; o.add(m); G.add(o); return o; });
   return { G, oars };
 }
