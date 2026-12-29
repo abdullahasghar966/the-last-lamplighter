@@ -80,7 +80,32 @@ export function buildChapter2(W, { S, say, ask, goal, reach, use, fight, choose,
   // the drafted cutters, on the bank by the bridge
   const muster = watching => { const T = watching ? span(20) : span(-1.5); [[-9.5, -3.4], [-10.2, 2.6], [-8.8, 4.6], [-12, -0.8], [-12.6, 3.4], [-12.4, -4], [-7.6, -5.4], [-7.4, 6]].forEach(([u, v], i) => cutter(i, ...span(u, v), 40, ...T)); };
 
-  const scenes = [inspect, road];
+  // ---------- 3. the test ----------
+  let tries = 0; // she goes a little easier on you each time you fall
+  function* test() {
+    const again = S.met === 2; if (again || !away.length) { tidy(); sky.set('day'); matsu.leave(); muster(true); place(again ? 36 : -3); matsu.join(); } sayoOn(44, 0); sayo.look = span(20); yield 0.4; ui.fade(false, 0.8);
+    if (!again) {
+      goal('Meet Sayo on the bridge', ...span(44)); while (sayo.pos.distanceTo(me.pos) > 4.2) { yield 0; sayo.look = [me.pos.x, me.pos.z]; } goal(''); atSayo(); yield* say(['Sayo', 'You are early.'], ['Iori', 'I walked fast. There were things on the road.'], ['Sayo', 'There were. I left them for you.'], ['Iori', 'Kind of you.'], ['Sayo', 'Everybody I send across this bridge, I test first. I do not like losing people to things I could have measured.'], ['Iori', 'What\'s the test?'], ['Sayo', 'Stay standing for two minutes. You will not win. Please do not take it personally.']); S.met = 2; save();
+    }
+    look(); me.freeze = true; atSayo(); yield* say(['Sayo', 'I won\'t strike first.'], ['Sayo', 'This ends quickly.']); look(); snd.play('charge'); G.fx.burst(sayo.c.chest(V()), '#ff3a40', 50, 2.6, { grav: -0.6, life: 1.2 }); G.fx.ring(sayo.pos.clone().setY(sayo.pos.y + 0.1), '#ff4a4a', 2.4); yield 1;
+    const Q = W.quests.Q, SAY = (id, t) => ui.toast(`Sayo: "${t}"`, 3.6), show = () => ui.foeVows([...sayo.oath].map(k => ({ vow_nofirst: 'I won\'t strike first.', vow_quick: 'This ends quickly.', vow_onehand: 'One blade is enough.', vow_stand: 'I won\'t step back.' })[k])); sayo.oath.clear(); for (const k of ['vow_nofirst', 'vow_quick']) sayo.oath.add(k); show();
+    sayo.hp = sayo.max = 600; sayo.floor = 200; sayo.ease = 1.15; sayo.might = 0.35 * 0.8 ** min(4, tries); sayo.drawn = false; sayo.cd = 1.2; sayo.mode = 'rival'; me.hp = me.max; me.light = 100; ui.boss(sayo); goal('Strike when you are ready'); ui.hint('Sayo has sworn two Vows, and they make her stronger. Hit her and she will strike back twice as hard, so be ready to dodge, or block just in time.');
+    let t = 0, told = 0; const tick = () => { const [u, v] = alongSpan(me.pos.x, me.pos.z), k = min(76, max(16, u)); if (k !== u) { const p = D(k, max(-WIDE + 0.5, min(WIDE - 0.5, v))); me.pos.x = p.x; me.pos.z = p.z; } };
+    while (!sayo.drawn) { tick(); yield 0; if (me.dead) { tries++; return; } } goal(`Stay standing for two minutes`); let last = clock;
+    while (t < TEST) {
+      yield 0; if (me.dead) { tries++; return; } t += clock - last; last = clock; tick(); Q.timer = TEST - t;
+      if (told === 0 && t > 22) { told = 1; SAY('', 'A Vow takes something from me. Look at what it gives back.'); }
+      if (told === 1 && t > 45) { told = 2; sayo.oath.add('vow_onehand'); show(); snd.play('charge'); G.fx.burst(sayo.c.chest(V()), '#ff3a40', 40, 2.4, { grav: -0.6 }); SAY('', 'One blade is enough.'); G.note('She is faster'); }
+      if (told === 2 && t > 90) { // ninety seconds are up, and she has not finished it
+        told = 3; sayo.oath.delete('vow_quick'); show(); G.note('Her Vow broke'); snd.play('zap'); snd.play('clang'); const p = sayo.pos.clone().lerp(me.pos, -0.6), e = beasts.spawn('hound', p.x, p.z, { awake: true, id: 'hers', y: p.y + 1 }); SAY('', 'I said it would end quickly. It did not. So now there is that.'); G.after(2.6, () => { if (!e.dead && e.root.visible) { G.fx.flash(e.pos.clone().setY(e.pos.y + 0.7), '#dfe8ff', 2.6, 0.25); snd.play('clang'); e.hurt(1e5, V(), sayo); } });
+      }
+    }
+    tries = 0; Q.timer = null; goal(''); ui.boss(null); ui.foeVows([]); beasts.clear(); sayo.oath.clear(); sayo.mode = 'act'; sayo.atk = null; sayo.c.stop(); sayo.to = null; sayo.look = [me.pos.x, me.pos.z]; me.hp = me.max; W.vows.clear(); snd.play('chime'); ui.note('Two minutes'); yield 1.6; const [mu] = alongSpan(me.pos.x, me.pos.z); sayo.to = span(mu + 2.6, 0); for (let k = 0; k < 4 && sayo.to; k += 0.05) yield 0.05; atSayo();
+    yield* say(['Sayo', 'Two minutes. You are still standing.'], ['Iori', 'Am I?'], ['Sayo', 'It counts.'], ['Iori', 'You said something, before you moved. And you got stronger.'], ['Sayo', 'A Vow. A promise you make to yourself, for the length of one fight. You give something up, and you are given something back.'], ['Iori', 'And the one you broke?'], ['Sayo', 'It got up and tried to bite you. They all do. Do not swear what you will not keep.'], ['Iori', 'I don\'t make promises.'], ['Sayo', 'Not to other people. I had noticed.'], ['Sayo', 'This one is only to you.']); look();
+    S.flags.vows = true; ui.reward('Vows', 'Press V before or during a fight', 'You learned'); S.met = 0; save(); yield 3.4;
+  }
+
+  const scenes = [inspect, road, test];
   function* play() {
     if (S.step === 0 && S.sub === 0) yield* breather(); ui.fade(true, 0); me.base = 120; me.max = me.base + me.bonus.hp; me.hp = me.max; yield 0.1;
     for (let i = min(S.step, scenes.length - 1); i < scenes.length; i++) { S.step = i; save(); yield* scenes[i](); if (me.dead) return; S.sub = 0; }
