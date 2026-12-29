@@ -23,7 +23,7 @@ export function buildQuests(W, scene) {
   const LIST = [];
 
   for (const q of LIST) Q.done[q.id] = false;
-  const open = q => !Q.done[q.id] && Q.active !== q && (!q.after || Q.done[q.after]), ready = q => open(q) && (!q.need || q.need()), can = () => story.S.ch >= 1 && !W.scared;
+  const open = q => !Q.done[q.id] && Q.active !== q && (!q.after || Q.done[q.after]), ready = q => open(q) && (!q.need || q.need()), can = () => story.roaming() && !W.scared;
   // markers above people with something to say
   const tex = canvasTexture(128, 128, g => { g.translate(64, 64); g.rotate(PI / 4); g.fillStyle = '#12293b'; g.fillRect(-42, -42, 84, 84); g.fillStyle = '#ffd25e'; g.fillRect(-35, -35, 70, 70); g.rotate(-PI / 4); g.fillStyle = '#12293b'; g.font = '800 62px Alegreya, Georgia, serif'; g.textAlign = 'center'; g.fillText('!', 0, 21); });
   const marks = [...new Set(LIST.map(q => q.who))].map(p => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, fog: false })); s.scale.setScalar(0.55); s.visible = false; scene.add(s); return { p, s }; });

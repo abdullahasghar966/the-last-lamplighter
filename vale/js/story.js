@@ -1,9 +1,10 @@
 // UNKEPT: what happens, in order. The full story is in UNKEPT-story-bible.md.
-// Stage 1 has one short evening in Lowhem and free roaming. The prologue and Chapter 1 replace evening() in Stage 2.
+// The prologue is in prologue.js. evening() is a stand-in for Chapter 1, followed by free roaming.
 import * as THREE from 'three';
 import { POI, SLACK } from './terrain.js';
+import { buildPrologue } from './prologue.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), { hypot, sin, cos } = Math;
-const SAVE = 'unkept-save';
+const SAVE = 'unkept-save', ROAM = 2;
 
 export function buildStory(W) {
   const { me, sayo, beasts, town, people, sky, hash, G, ui } = W, N = people.named, T = POI.town, RING = [T[0] - 5, T[1] + 11]; // where Sayo waits
@@ -12,7 +13,7 @@ export function buildStory(W) {
   const y = (x, z) => hash.ground(x, z), d2 = (x, z) => hypot(me.pos.x - x, me.pos.z - z), face = p => V(p.x, p.y + 1.5, p.z);
 
   // ---------- tools for writing scenes ----------
-  const save = () => { try { localStorage.setItem(SAVE, JSON.stringify({ ch: S.ch, lit: S.lit, x: me.pos.x, z: me.pos.z, kills: S.kills, tales: W.quests.save() })); } catch { /* private mode */ } };
+  const save = () => { try { localStorage.setItem(SAVE, JSON.stringify({ v: 2, ch: S.ch, lit: S.lit, x: me.pos.x, z: me.pos.z, kills: S.kills, tales: W.quests.save() })); } catch { /* private mode */ } };
   const goal = (text, x, z) => { S.goal = text ? { text, x, z } : null; ui.goal(text); };
   function* say(...L) { S.busy = me.freeze = true; for (const [who, line] of L) { ui.say(who, line); people.speaker = Object.values(N).find(p => p.name === who) || null; S.next = false; while (!S.next) yield 0; } ui.say(); people.speaker = null; me.freeze = false; S.busy = false; yield 0.15; }
   function* reach(text, x, z, r) { goal(text, x, z); while (d2(x, z) > r) yield 0; }
@@ -42,7 +43,7 @@ export function buildStory(W) {
     yield* say(['Tome', 'Well? What were they?'], ['Iori', '"Back in five minutes." "I\'ll return the ladder." "I\'ll write to you."'], ['Tome', 'It\'s always the letters that throw things.'], ['Tome', 'Go on. It\'s getting dark, and you\'ll want to see to your lamp.']); me.lookAt = null;
     yield* use('Light the lamp', 'Light the lamp in the window', home.at[0], home.at[1], 2.6); rest('home'); yield 1.6;
     yield* say(['Tome', 'Every night. The oil this house goes through.'], ['Iori', 'It\'s just for the light.'], ['Tome', 'Mm.']);
-    S.ch = 1; save();
+    S.ch = ROAM; save();
   }
 
   // ---------- free roaming ----------
@@ -65,13 +66,14 @@ export function buildStory(W) {
     yield* say(['Sayo', 'Good. Again, whenever you like. I would prefer to be certain.']); me.lookAt = null; me.hp = me.max;
   }
 
-  const CH = [evening, freeRoam];
+  const past = buildPrologue(W, { S, say, goal, use, save });
+  const CH = [past.play, evening, freeRoam];
   function* main() { while (true) { const k = S.ch; yield* CH[k](); if (S.ch === k) return; } }
 
   // roaming Unkept, away from the town
   const EV = [['Slips are hunting nearby', () => ringOf('hound', 4, 7)], ['Dead Letters are drifting nearby', () => [...ringOf('wisp', 3, 6), ['hound', 0, 4]]], ['A Stand-By is on guard nearby', () => [['warden', 0, 0], ['hound', 5, 3], ['hound', -5, 3]]]];
   function threats(dt) {
-    if (S.busy || W.quests.Q.active || me.dead || S.ch < 1 || sayo.mode === 'rival' || beasts.list.some(e => e.awake)) return;
+    if (S.busy || W.quests.Q.active || me.dead || S.ch < ROAM || sayo.mode === 'rival' || beasts.list.some(e => e.awake)) return;
     roam -= dt; if (roam > 0) return; roam = 35 + Math.random() * 45; if (d2(...T) < 135) return;
     for (let i = 0; i < 12; i++) { const a = me.yaw + (Math.random() - 0.5) * 1.8, R = 38 + Math.random() * 20, x = me.pos.x + sin(a) * R, z = me.pos.z + cos(a) * R; if (y(x, z) < SLACK.value + 0.6 || Math.abs(y(x, z) - me.pos.y) > 14 || hypot(x - T[0], z - T[1]) < 120 || Math.abs(x) > 560 || Math.abs(z) > 560) continue; const E = EV[(Math.random() * EV.length) | 0]; ui.toast(E[0]); E[1]().forEach(([k, p, q]) => beasts.spawn(k, x + p, z + q)); S.threat = { x, z, t: 60 }; return; }
   }
@@ -84,20 +86,22 @@ export function buildStory(W) {
   const reset = () => { beasts.clear(); sayo.mode = 'off'; ui.boss(null); ui.say(); me.freeze = false; S.busy = S.spar = false; S.talk = S.use = S.threat = null; W.scared = false; people.speaker = null; me.lookAt = null; };
   return { S, save, say,
     start(from) {
-      W.quests.load(from?.tales); S.ch = Math.min(from?.ch ?? 0, CH.length - 1); S.lit = from?.lit?.slice() ?? []; S.kills = from?.kills ?? 0; reset();
+      past.end(); W.quests.load(from?.tales); S.ch = !from ? 0 : from.v ? Math.min(from.ch, ROAM) : from.ch ? ROAM : 0; // saves from before the prologue have no version S.lit = from?.lit?.slice() ?? []; S.kills = from?.kills ?? 0; reset();
       me.base = 110; me.max = me.base + me.bonus.hp; me.hp = me.max; me.power = 1.1; for (const id in lamps) S.lit.includes(id) ? lamps[id].light() : lamps[id].dark();
       if (from?.x != null && y(from.x, from.z) > SLACK.value) me.place(from.x, from.z, Math.PI * 0.75); else me.place(POI.overlook[0], POI.overlook[1], Math.atan2(T[0] - POI.overlook[0], T[1] - POI.overlook[1]));
       gen = main(); wait = 0;
     },
-    retry() { me.dead = false; me.stun = 0; me.light = 100; me.c.stop(); this.start({ ch: S.ch, lit: S.lit, kills: S.kills, tales: W.quests.save(), x: home.at[0], z: home.at[1] }); me.c.st.combat = 0; },
+    retry() { me.dead = false; me.stun = 0; me.light = 100; me.c.stop(); this.start({ v: 2, ch: S.ch, lit: S.lit, kills: S.kills, tales: W.quests.save(), x: home.at[0], z: home.at[1] }); me.c.st.combat = 0; },
     prompt() {
       if (S.busy || me.dead) return null;
       if (S.use && d2(S.use.x, S.use.z) < S.use.r) return { label: S.use.label, go: () => { S.used = true; } };
       if (S.talk && d2(S.talk.x, S.talk.z) < 3.8) return { label: `Talk to ${S.talk.name}`, go: () => { S.spoke = true; } };
+      if (S.ch === 0) return null;
       const q = W.quests.prompt(); if (q) return q; if (sayo.mode === 'rival' || beasts.list.some(e => e.awake)) return null;
-      if (S.ch >= 1) { for (const id in lamps) { const b = lamps[id], [x, z] = b.at || [b.x, b.z]; if (d2(x, z) < (b.reach || 5.2)) return { label: lamps[id].lit ? 'Rest by the lamp' : 'Light the lamp', go: () => rest(id) }; } if (sayo.mode === 'stand' && d2(sayo.pos.x, sayo.pos.z) < 3.4) return { label: 'Practise with Sayo', go: () => { S.spar = true; } }; }
+      if (S.ch >= ROAM) { for (const id in lamps) { const b = lamps[id], [x, z] = b.at || [b.x, b.z]; if (d2(x, z) < (b.reach || 5.2)) return { label: lamps[id].lit ? 'Rest by the lamp' : 'Light the lamp', go: () => rest(id) }; } if (sayo.mode === 'stand' && d2(sayo.pos.x, sayo.pos.z) < 3.4) return { label: 'Practise with Sayo', go: () => { S.spar = true; } }; }
       let best = null, bd = 3.2; for (const p of people.list) { const d = d2(p.x, p.z); if (d < bd) { bd = d; best = p; } } return best && { label: `Talk to ${best.name || 'villager'}`, p: best, go: () => chat(best) };
     },
-    next() { S.next = true; },
-    update(dt) { wait -= dt; let n = 0; while (gen && wait <= 0 && n++ < 3) { const r = gen.next(); if (r.done) { gen = null; break; } if (!r.value) { wait = 0; break; } wait += r.value; } if (S.threat && ((S.threat.t -= dt) < 0 || !beasts.list.length)) S.threat = null; threats(dt); } };
+    next() { S.next = true; }, roaming: () => S.ch >= ROAM,
+    skip() { if (S.ch === 0) { past.end(); this.start({ v: 2, ch: 1, lit: [] }); save(); } },
+    update(dt) { past.update(dt); wait -= dt; let n = 0; while (gen && wait <= 0 && n++ < 3) { const r = gen.next(); if (r.done) { gen = null; break; } if (!r.value) { wait = 0; break; } wait += r.value; } if (S.threat && ((S.threat.t -= dt) < 0 || !beasts.list.length)) S.threat = null; threats(dt); } };
 }
