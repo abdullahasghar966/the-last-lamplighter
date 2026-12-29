@@ -38,5 +38,12 @@ export function buildBody() {
   // a paper lantern on a short stick, in the right hand
   const hold = joint(0, -0.25, 0, arms[0]), paper = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffdca8') }), dark = new THREE.MeshStandardMaterial({ color: 0x2b2724, roughness: 0.7 }), stick = mesh(new THREE.CylinderGeometry(0.006, 0.007, 0.34, 6).rotateX(PI / 2 - 0.35).translate(0, 0.05, 0.13), dark, hold), lamp = joint(0, 0.1, 0.285, hold); stick.name = 'stick';
   mesh(new THREE.LatheGeometry([[0.022, -0.06], [0.044, -0.04], [0.05, 0], [0.044, 0.04], [0.022, 0.06]].map(p => new THREE.Vector2(...p)), 12).translate(0, -0.1, 0), paper, lamp); for (const y of [-0.165, -0.037]) mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.012, 10).translate(0, y, 0), dark, lamp);
-  return { G, B, legs, arms, head, strands, lamp, paper, cord, shell, maskG: mask.geometry };
+  // the kite: Matsu unwound into a frame of cord, with the mask on top looking back at Iori
+  const K = new THREE.Group(), out = [[0, -0.86], [0.62, -0.42], [1.42, 0.02], [0.72, 0.2], [0, 0.86], [-0.72, 0.2], [-1.42, 0.02], [-0.62, -0.42]].map(([x, z]) => V(x, -0.16 * abs(x) ** 1.4, z)), P2 = [], W = 14;
+  P2.push(rope([...out, out[0]], 0.024, 110, 6), rope([V(0, 0.02, -0.86), V(0, 0.05, 0), V(0, 0.02, 0.86)], 0.022, 30, 6), rope([V(-1.42, -0.26, 0.02), V(0, 0.05, -0.08), V(1.42, -0.26, 0.02)], 0.022, 44, 6));
+  const inside = (x, z) => { let c = false; for (let i = 0, j = out.length - 1; i < out.length; j = i++) { const a = out[i], q = out[j]; if ((a.z > z) !== (q.z > z) && x < (q.x - a.x) * (z - a.z) / (q.z - a.z) + a.x) c = !c; } return c; };
+  for (const s of [-1, 1]) for (let k = -W; k <= W; k++) { let run = []; const flush = () => { if (run.length > 2) P2.push(rope([run[0], run[run.length >> 1], run[run.length - 1]], 0.0065, 8, 4)); run = []; }; for (let i = -24; i <= 24; i++) { const x = i * 0.06, z = s * x * 0.62 + k * 0.125; if (inside(x, z)) run.push(V(x, -0.16 * abs(x) ** 1.4 - 0.012 + 0.012 * s, z)); else flush(); } flush(); }
+  mesh(merge(P2), cord, K); const face = mesh(mask.geometry, shell, K); face.scale.setScalar(1.15); face.position.set(0, 0.14, 0.2); face.rotation.set(-0.75, 0, 0);
+  const tails = [-0.5, 0, 0.5].map((x, i) => { const segs = []; let p = joint(x, -0.03, 0.42 + (i === 1 ? 0.42 : -0.1), K); for (let k = 0; k < 6; k++) { mesh(rope([V(), V(0, 0, 0.12), V(0, 0, 0.25)], 0.016 - k * 0.0018, 6, 5), cord, p); segs.push(p); p = joint(0, 0, 0.245, p); } return segs; }); K.visible = false;
+  return { K, tails, G, B, legs, arms, head, strands, lamp, paper, cord, shell, maskG: mask.geometry };
 }

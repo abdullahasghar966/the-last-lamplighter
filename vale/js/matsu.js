@@ -16,7 +16,7 @@ export function buildMatsu({ scene, camera, hash, me, people, G }) {
   const knot = new THREE.Mesh(merge([new THREE.TorusKnotGeometry(0.05, 0.017, 90, 7, 2, 3), rope([V(0, -0.04, 0), V(0.012, -0.12, 0.01), V(-0.004, -0.2, 0)], 0.009, 14, 6), rope([V(0.02, -0.04, 0), V(0.04, -0.1, -0.01), V(0.034, -0.16, 0)], 0.009, 14, 6)]), b.cord); knot.position.set(-0.085, 0.055, 0.142); knot.rotation.y = -0.35; knot.castShadow = true; knot.scale.setScalar(0.001); me.c.bones.hips.add(knot);
   let hid = false, clear = 0, told = false, tied = 0;
   const seen = () => { const s = G.sayo; if (s.mode !== 'off' && s.mode !== 'ally' && hypot(s.pos.x - me.pos.x, s.pos.z - me.pos.z) < 11) return true; for (const p of people.list) if (p.name !== 'Tome' && !p.drive && !p.still && hypot(p.x - me.pos.x, p.z - me.pos.z) < 7.5 && abs(p.y - me.pos.y) < 4) return true; return false; };
-  function hide(dt) { if (seen()) { clear = 1.4; if (!hid) { hid = true; fx.burst(pos.clone().setY(pos.y + 0.5), '#e0303a', 16, 1.6, { grav: -0.4 }); if (!told) { told = true; G.note('Matsu hides on your belt'); } } } else if (hid && (clear -= dt) < 0 && me.grounded) { hid = false; appear(); } tied += ((hid ? 1 : 0) - tied) * min(1, dt * 9); knot.scale.setScalar(max(0.001, tied)); knot.visible = tied > 0.02; }
+  function hide(dt) { if (seen()) { clear = 1.4; if (!hid) { hid = true; fx.burst(pos.clone().setY(pos.y + 0.5), '#e0303a', 16, 1.6, { grav: -0.4 }); if (!told) { told = true; G.note('Matsu hides on your belt'); } } } else if (hid && (clear -= dt) < 0 && me.grounded) { hid = false; appear(); } tied += ((hid ? 1 : 0) - tied) * min(1, dt * 9); if (up) tied = 0; knot.scale.setScalar(max(0.001, tied)); knot.visible = tied > 0.02; }
 
   Object.defineProperty(M, 'hidden', { get: () => hid });
 
@@ -47,7 +47,7 @@ export function buildMatsu({ scene, camera, hash, me, people, G }) {
   function danger(dt) {
     rest = max(0, rest - dt); if (n < 0 && G.beasts.list.some(e => !e.dead && !e.awake && hypot(e.pos.x - me.pos.x, e.pos.z - me.pos.z) < 34)) M.count();
     if (n >= 0 && (nt -= dt) < 0) { if (n < WORDS.length) { const last = n === WORDS.length - 1; M.say(last ? 'ninety-nine.' : `${WORDS[n]}...`, last ? 1.8 : 0.9); fx.sound.play('count', n); n++; nt = 0.62; } else { n = -1; rest = 22; } }
-    sayT -= dt; const show = sayT > 0 && !me.freeze; if (show) { at3.copy(hid ? me.pos : pos); at3.y += hid ? 1.25 : 1.22; at3.project(camera); } const on = show && at3.z < 1 && abs(at3.x) < 1.1; bub.hidden = !on; if (on) bub.style.transform = `translate(-50%,-100%) translate(${(at3.x * 0.5 + 0.5) * innerWidth}px,${(0.5 - at3.y * 0.5) * innerHeight}px)`;
+    sayT -= dt; const show = sayT > 0 && !me.freeze; if (show) { at3.copy(hid ? me.pos : pos); at3.y += up ? 3.3 : hid ? 1.25 : 1.22; at3.project(camera); } const on = show && at3.z < 1 && abs(at3.x) < 1.1; bub.hidden = !on; if (on) bub.style.transform = `translate(-50%,-100%) translate(${(at3.x * 0.5 + 0.5) * innerWidth}px,${(0.5 - at3.y * 0.5) * innerHeight}px)`;
   }
   // ---------- the lantern: a pulse of light that stops every Unkept nearby for a moment ----------
   const REACH = 9.5, WAIT = 12, BRAVE = ['Stop that!', 'Was that me?', 'I\'m being brave!', 'Go away, please!']; let charge = 1, lit = 0, br = 0; const held = [];
@@ -62,11 +62,21 @@ export function buildMatsu({ scene, camera, hash, me, people, G }) {
   // frightened: keep Iori between Matsu and whatever it is
   const threat = () => { let best = null, bd = 18; for (const e of G.beasts.list) if (!e.dead && e.awake) { const d = hypot(e.pos.x - me.pos.x, e.pos.z - me.pos.z); if (d < bd) { bd = d; best = e; } } return best; };
 
+  // ---------- the kite: Matsu carries Iori. Without Matsu there is no gliding at all ----------
+  const K = b.K, strG = new THREE.CylinderGeometry(0.008, 0.008, 1, 5), strings = [-1, 1].map(s => { const m = new THREE.Mesh(strG, b.cord); m.visible = false; m.frustumCulled = false; scene.add(m); return { m, s }; }), h1 = V(), h2 = V(), UP = V(0, 1, 0), eul = new THREE.Euler(0, 0, 0, 'YXZ'); scene.add(K); let open = 0, up = false, bank = 0, wy = 0;
+  function kite(t, dt) {
+    if (me.glide && !up) { up = true; size = 0; fx.burst(at3.copy(me.pos).setY(me.pos.y + 2.2), '#e0303a', 24, 3, { grav: -0.2 }); } if (up && !me.glide) { up = false; if (!hid) appear(); }
+    open += ((up ? 1 : 0) - open) * min(1, dt * (up ? 9 : 16)); K.visible = open > 0.03; for (const { m } of strings) m.visible = K.visible && up; if (!K.visible) return;
+    const turn = wrap(me.yaw - wy) / max(dt, 0.004); wy = me.yaw; bank += (max(-0.5, min(0.5, -turn * 0.28)) - bank) * min(1, dt * 5); K.scale.setScalar(max(0.01, open)); K.position.set(me.pos.x + sin(me.yaw) * 0.12, me.pos.y + 2.72 + 0.05 * sin(t * 2.6), me.pos.z + cos(me.yaw) * 0.12); K.quaternion.setFromEuler(eul.set(0.2 + 0.05 * sin(t * 1.9), me.yaw + PI, bank + 0.04 * sin(t * 1.3)));
+    b.tails.forEach((T, i) => T.forEach((s, k) => { s.rotation.x = 0.1 + 0.2 * sin(t * 6 - k * 0.8 + i); s.rotation.y = 0.16 * sin(t * 4.3 - k * 0.7 + i * 2); })); K.updateMatrixWorld(true);
+    for (const { m, s } of strings) { me.c.bones[s < 0 ? 'haR' : 'haL'].getWorldPosition(h1); K.localToWorld(h2.set(-s * 0.62, -0.08, -0.1)); m.position.lerpVectors(h1, h2, 0.5); h2.sub(h1); m.scale.y = h2.length(); m.quaternion.setFromUnitVectors(UP, h2.normalize()); }
+  }
+
   // ---------- small talk ----------
   const LINES = ['Is soup always that hot? I put my hand in. I don\'t think you\'re meant to.', 'That cloud looks like a slightly different cloud.', 'You\'ve got very long legs. I\'ve noticed that about people.', 'People wave at me sometimes. Then they stop waving.', 'If I come undone, just put me in a pocket. It\'s happened before.', 'I count when I\'m frightened. It goes up to ninety-nine. That\'s where it stops.', 'Is it rude to look at people who are asleep? I wasn\'t. I\'m only asking.', 'Tome said I was underfoot. I checked. I was next to foot.']; let li = -1;
   return Object.assign(M, {
-    join() { if (!M.with) { M.with = true; b.G.visible = true; appear(); } }, leave() { M.with = hid = false; tied = 0; charge = 1; held.length = 0; n = -1; sayT = rest = 0; bub.hidden = true; b.G.visible = knot.visible = false; },
+    join() { me.wings = true; if (!M.with) { M.with = true; b.G.visible = true; appear(); } }, leave() { me.wings = up = false; open = 0; K.visible = false; for (const { m } of strings) m.visible = false; M.with = hid = false; tied = 0; charge = 1; held.length = 0; n = -1; sayT = rest = 0; bub.hidden = true; b.G.visible = knot.visible = false; },
     chat: () => LINES[li = (li + 1) % LINES.length], ready: () => M.with && !hid && scared < 0.3 && M.still > 1.2 && hypot(me.pos.x - pos.x, me.pos.z - pos.z) < 2.2,
-    update(t, dt) { if (!M.with) return; lantern(t, dt); danger(dt); hide(dt); if (hid) { size = max(0, size - dt * 5); if (size > 0) pose(t, dt, 0); else pos.copy(me.pos); } else { size = min(1, size + dt * 3); pose(t, dt, follow(dt)); } b.G.visible = size > 0.01; }
+    update(t, dt) { if (!M.with) return; lantern(t, dt); danger(dt); hide(dt); kite(t, dt); if (up) { pos.copy(me.pos); } else if (hid) { size = max(0, size - dt * 5); if (size > 0) pose(t, dt, 0); else pos.copy(me.pos); } else { size = min(1, size + dt * 3); pose(t, dt, follow(dt)); } b.G.visible = size > 0.01; }
   });
 }

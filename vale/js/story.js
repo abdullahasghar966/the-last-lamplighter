@@ -31,7 +31,7 @@ export function buildStory(W) {
   function* evening() {
     sky.set('dusk'); ui.title('Lowhem', 'An ordinary evening'); yield 2.4;
     yield* say(['Iori', 'Four funerals this week, and it is only Wednesday.'], ['Iori', 'I should get home. Tome will say I\'m late.']);
-    ui.hint('Move with W A S D. Hold Shift to run. Jump, then hold Space in the air to glide. Keep out of the grey water.');
+    ui.hint('Move with W A S D. Hold Shift to run. Space jumps. Keep out of the grey water.');
     yield* reach('Go down to Lowhem', T[0], T[1], 34);
     yield* talkTo(N.tome, 'Find Tome outside her house');
     yield* say(['Tome', 'You\'re late.'], ['Iori', 'I\'m early.'], ['Tome', 'Then you\'re late for being early. There are Slips in the square. People told a lot of small lies at market today.'], ['Iori', 'How many?'], ['Tome', 'Enough to trip over. Go and cut them, before somebody does.']); me.lookAt = null;
@@ -50,7 +50,7 @@ export function buildStory(W) {
   function* freeRoam() {
     sky.set('dusk'); for (const id of S.lit) light(id); me.base = 130; me.max = me.base + me.bonus.hp; me.hp = me.max;
     matsu.join(); sayo.pos.set(RING[0], y(...RING), RING[1]); sayo.mode = 'stand'; ui.title('Lowhem', 'The evening is yours');
-    ui.hint('Press M for the map. Press R for Matsu\'s lantern, which stops Unkept for a moment. Lamps save your progress.');
+    ui.hint('Press M for the map. Press R for Matsu\'s lantern, which stops Unkept for a moment. Jump, then hold Space, and Matsu will carry you. Lamps save your progress.');
     while (true) {
       goal('Explore, or practise with Sayo in the square', 0, 0); S.goal.free = true; S.spar = false;
       while (!S.spar) yield 0;
